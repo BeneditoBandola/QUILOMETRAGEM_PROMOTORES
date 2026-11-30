@@ -3010,5 +3010,87 @@
             }
         ],
         "observacao_adriana": ""
+    },
+    "Pamela Camila de Almeida Alexandrino_S48": {
+        "id": 1796004897,
+        "semana_ref": "48",
+        "intervalo_datas": "23/11/2026 a 29/11/2026",
+        "promotor": "Pamela Camila de Almeida Alexandrino",
+        "status": "RASCUNHO",
+        "is_teste": false,
+        "km_total": 512.5,
+        "valor_km": 599.625,
+        "valor_extras": 140.4,
+        "valor_total": 740.025,
+        "gastos_extras": [
+            {
+                "data": "23/11",
+                "desc": "Impressão",
+                "valor": 9.8
+            },
+            {
+                "data": "24/11",
+                "desc": "Pedagio  andradas ida e volta  10,60 cada",
+                "valor": 21.2
+            },
+            {
+                "data": "25/11",
+                "desc": "Pedágio Pouso Alegre/ Itajubá 10,60 cada referente 3 pedágios",
+                "valor": 31.8
+            },
+            {
+                "data": "27/11",
+                "desc": "Pedágio Itajubá/ Poços de Caldas 10,60 cada referente 3 pedágios",
+                "valor": 31.8
+            },
+            {
+                "data": "27/11",
+                "desc": "Janta referente ao dia 25/11 22,90 e 26/11 22,90",
+                "valor": 45.8
+            }
+        ],
+        "detalhes": [
+            {
+                "dia": "Segunda",
+                "data": "23/11",
+                "km": 39.5,
+                "sit": "Normal",
+                "km_ini": 0.0,
+                "km_fim": 39.5
+            },
+            {
+                "dia": "Terça",
+                "data": "24/11",
+                "km": 82.7,
+                "sit": "Normal",
+                "km_ini": 0.0,
+                "km_fim": 82.7
+            },
+            {
+                "dia": "Quarta",
+                "data": "25/11",
+                "km": 185.8,
+                "sit": "Normal",
+                "km_ini": 0.0,
+                "km_fim": 185.8
+            },
+            {
+                "dia": "Quinta",
+                "data": "26/11",
+                "km": 19.9,
+                "sit": "Normal",
+                "km_ini": 0.0,
+                "km_fim": 19.9
+            },
+            {
+                "dia": "Sexta",
+                "data": "27/11",
+                "km": 184.6,
+                "sit": "Normal",
+                "km_ini": 0.0,
+                "km_fim": 184.6
+            }
+        ],
+        "observacao_adriana": ""
     }
 }
