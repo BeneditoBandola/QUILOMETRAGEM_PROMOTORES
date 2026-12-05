@@ -3092,5 +3092,72 @@
             }
         ],
         "observacao_adriana": ""
+    },
+    "Carolina Rodrigues Bruno_S49": {
+        "id": 1796434860,
+        "semana_ref": "49",
+        "intervalo_datas": "30/11/2026 a 06/12/2026",
+        "promotor": "Carolina Rodrigues Bruno",
+        "status": "FINALIZADO",
+        "is_teste": false,
+        "km_total": 376.0,
+        "valor_km": 439.91999999999996,
+        "valor_extras": 34.6,
+        "valor_total": 474.52,
+        "gastos_extras": [
+            {
+                "data": "30/11",
+                "desc": "Xerox",
+                "valor": 3.0
+            },
+            {
+                "data": "30/11",
+                "desc": "Correios",
+                "valor": 31.6
+            }
+        ],
+        "detalhes": [
+            {
+                "dia": "Segunda",
+                "data": "30/11",
+                "km": 59.0,
+                "sit": "Normal",
+                "km_ini": 0.0,
+                "km_fim": 59.0
+            },
+            {
+                "dia": "Terça",
+                "data": "01/12",
+                "km": 67.0,
+                "sit": "Normal",
+                "km_ini": 0.0,
+                "km_fim": 67.0
+            },
+            {
+                "dia": "Quarta",
+                "data": "02/12",
+                "km": 57.0,
+                "sit": "Normal",
+                "km_ini": 0.0,
+                "km_fim": 57.0
+            },
+            {
+                "dia": "Quinta",
+                "data": "03/12",
+                "km": 135.0,
+                "sit": "Normal",
+                "km_ini": 0.0,
+                "km_fim": 135.0
+            },
+            {
+                "dia": "Sexta",
+                "data": "04/12",
+                "km": 58.0,
+                "sit": "Normal",
+                "km_ini": 0.0,
+                "km_fim": 58.0
+            }
+        ],
+        "observacao_adriana": ""
     }
 }
