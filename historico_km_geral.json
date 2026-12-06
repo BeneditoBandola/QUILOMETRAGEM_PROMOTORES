@@ -3159,5 +3159,87 @@
             }
         ],
         "observacao_adriana": ""
+    },
+    "Fernanda Dias Ferreira_S49": {
+        "id": 1796601214,
+        "semana_ref": "49",
+        "intervalo_datas": "30/11/2026 a 06/12/2026",
+        "promotor": "Fernanda Dias Ferreira",
+        "status": "FINALIZADO",
+        "is_teste": false,
+        "km_total": 264.0,
+        "valor_km": 308.88,
+        "valor_extras": 139.54,
+        "valor_total": 448.41999999999996,
+        "gastos_extras": [
+            {
+                "data": "04/12",
+                "desc": "guardanapo",
+                "valor": 3.45
+            },
+            {
+                "data": "04/12",
+                "desc": "impressao",
+                "valor": 12.0
+            },
+            {
+                "data": "04/12",
+                "desc": "biscoito",
+                "valor": 34.0
+            },
+            {
+                "data": "04/12",
+                "desc": "bolo",
+                "valor": 28.0
+            },
+            {
+                "data": "03/12",
+                "desc": "cafe royal",
+                "valor": 62.09
+            }
+        ],
+        "detalhes": [
+            {
+                "dia": "Segunda",
+                "data": "30/11",
+                "km": 56.0,
+                "sit": "Normal",
+                "km_ini": 87537.0,
+                "km_fim": 87593.0
+            },
+            {
+                "dia": "Terça",
+                "data": "01/12",
+                "km": 52.0,
+                "sit": "Normal",
+                "km_ini": 87593.0,
+                "km_fim": 87645.0
+            },
+            {
+                "dia": "Quarta",
+                "data": "02/12",
+                "km": 48.0,
+                "sit": "Normal",
+                "km_ini": 87645.0,
+                "km_fim": 87693.0
+            },
+            {
+                "dia": "Quinta",
+                "data": "03/12",
+                "km": 67.0,
+                "sit": "Normal",
+                "km_ini": 87693.0,
+                "km_fim": 87760.0
+            },
+            {
+                "dia": "Sexta",
+                "data": "04/12",
+                "km": 41.0,
+                "sit": "Normal",
+                "km_ini": 87760.0,
+                "km_fim": 87801.0
+            }
+        ],
+        "observacao_adriana": ""
     }
 }
