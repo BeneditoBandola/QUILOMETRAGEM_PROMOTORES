@@ -3241,5 +3241,82 @@
             }
         ],
         "observacao_adriana": ""
+    },
+    "Pamela Camila de Almeida Alexandrino_S49": {
+        "id": 1796614642,
+        "semana_ref": "49",
+        "intervalo_datas": "30/11/2026 a 06/12/2026",
+        "promotor": "Pamela Camila de Almeida Alexandrino",
+        "status": "RASCUNHO",
+        "is_teste": false,
+        "km_total": 516.1,
+        "valor_km": 603.837,
+        "valor_extras": 104.4,
+        "valor_total": 708.237,
+        "gastos_extras": [
+            {
+                "data": "01/12",
+                "desc": "Pedágio ida e volta andradas 10,60cada",
+                "valor": 21.2
+            },
+            {
+                "data": "01/12",
+                "desc": "Impressão 5,00 / laço 20,00",
+                "valor": 25.0
+            },
+            {
+                "data": "02/12",
+                "desc": "Pedágio ida e volta andradas 10,60 cada",
+                "valor": 21.2
+            },
+            {
+                "data": "02/12",
+                "desc": "Enfeite  27,00 / papel de presente 10,00",
+                "valor": 37.0
+            }
+        ],
+        "detalhes": [
+            {
+                "dia": "Segunda",
+                "data": "30/11",
+                "km": 41.5,
+                "sit": "Normal",
+                "km_ini": 0.0,
+                "km_fim": 41.5
+            },
+            {
+                "dia": "Terça",
+                "data": "01/12",
+                "km": 82.9,
+                "sit": "Normal",
+                "km_ini": 0.0,
+                "km_fim": 82.9
+            },
+            {
+                "dia": "Quarta",
+                "data": "02/12",
+                "km": 81.3,
+                "sit": "Normal",
+                "km_ini": 0.0,
+                "km_fim": 81.3
+            },
+            {
+                "dia": "Quinta",
+                "data": "03/12",
+                "km": 280.6,
+                "sit": "Normal",
+                "km_ini": 0.0,
+                "km_fim": 280.6
+            },
+            {
+                "dia": "Sexta",
+                "data": "04/12",
+                "km": 29.8,
+                "sit": "Normal",
+                "km_ini": 0.0,
+                "km_fim": 29.8
+            }
+        ],
+        "observacao_adriana": ""
     }
 }
