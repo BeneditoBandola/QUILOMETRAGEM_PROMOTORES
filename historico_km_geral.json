@@ -3441,5 +3441,61 @@
             }
         ],
         "observacao_adriana": ""
+    },
+    "Fernanda Dias Ferreira_S50": {
+        "id": 1797213049,
+        "semana_ref": "50",
+        "intervalo_datas": "07/12/2026 a 13/12/2026",
+        "promotor": "Fernanda Dias Ferreira",
+        "status": "FINALIZADO",
+        "is_teste": false,
+        "km_total": 226.0,
+        "valor_km": 264.41999999999996,
+        "valor_extras": 0,
+        "valor_total": 264.41999999999996,
+        "gastos_extras": [],
+        "detalhes": [
+            {
+                "dia": "Segunda",
+                "data": "07/12",
+                "km": 38.0,
+                "sit": "Normal",
+                "km_ini": 87810.0,
+                "km_fim": 87848.0
+            },
+            {
+                "dia": "Terça",
+                "data": "08/12",
+                "km": 22.0,
+                "sit": "Normal",
+                "km_ini": 87848.0,
+                "km_fim": 87870.0
+            },
+            {
+                "dia": "Quarta",
+                "data": "09/12",
+                "km": 38.0,
+                "sit": "Normal",
+                "km_ini": 87870.0,
+                "km_fim": 87908.0
+            },
+            {
+                "dia": "Quinta",
+                "data": "10/12",
+                "km": 72.0,
+                "sit": "Normal",
+                "km_ini": 87908.0,
+                "km_fim": 87980.0
+            },
+            {
+                "dia": "Sexta",
+                "data": "11/12",
+                "km": 56.0,
+                "sit": "Normal",
+                "km_ini": 87980.0,
+                "km_fim": 88036.0
+            }
+        ],
+        "observacao_adriana": ""
     }
 }
