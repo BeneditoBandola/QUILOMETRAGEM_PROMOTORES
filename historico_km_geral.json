@@ -3497,5 +3497,72 @@
             }
         ],
         "observacao_adriana": ""
+    },
+    "Pamela Camila de Almeida Alexandrino_S50": {
+        "id": 1797216326,
+        "semana_ref": "50",
+        "intervalo_datas": "07/12/2026 a 13/12/2026",
+        "promotor": "Pamela Camila de Almeida Alexandrino",
+        "status": "RASCUNHO",
+        "is_teste": false,
+        "km_total": 460.80000000000007,
+        "valor_km": 539.1360000000001,
+        "valor_extras": 30.4,
+        "valor_total": 569.5360000000001,
+        "gastos_extras": [
+            {
+                "data": "08/12",
+                "desc": "Pedágio ida e volta depósito Minassal SJ 4,60 cada",
+                "valor": 9.2
+            },
+            {
+                "data": "09/12",
+                "desc": "Pedágio andradas ida e volta 10,60",
+                "valor": 21.2
+            }
+        ],
+        "detalhes": [
+            {
+                "dia": "Segunda",
+                "data": "07/12",
+                "km": 193.7,
+                "sit": "Normal",
+                "km_ini": 0.0,
+                "km_fim": 193.7
+            },
+            {
+                "dia": "Terça",
+                "data": "08/12",
+                "km": 105.9,
+                "sit": "Normal",
+                "km_ini": 0.0,
+                "km_fim": 105.9
+            },
+            {
+                "dia": "Quarta",
+                "data": "09/12",
+                "km": 83.1,
+                "sit": "Normal",
+                "km_ini": 0.0,
+                "km_fim": 83.1
+            },
+            {
+                "dia": "Quinta",
+                "data": "10/12",
+                "km": 49.5,
+                "sit": "Normal",
+                "km_ini": 0.0,
+                "km_fim": 49.5
+            },
+            {
+                "dia": "Sexta",
+                "data": "11/12",
+                "km": 28.6,
+                "sit": "Normal",
+                "km_ini": 0.0,
+                "km_fim": 28.6
+            }
+        ],
+        "observacao_adriana": ""
     }
 }
