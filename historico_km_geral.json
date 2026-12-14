@@ -3564,5 +3564,61 @@
             }
         ],
         "observacao_adriana": ""
+    },
+    "Saruete Valeska Stabile de Oliveira_S50": {
+        "id": 1797246054,
+        "semana_ref": "50",
+        "intervalo_datas": "07/12/2026 a 13/12/2026",
+        "promotor": "Saruete Valeska Stabile de Oliveira",
+        "status": "FINALIZADO",
+        "is_teste": false,
+        "km_total": 265.0,
+        "valor_km": 310.04999999999995,
+        "valor_extras": 0,
+        "valor_total": 310.04999999999995,
+        "gastos_extras": [],
+        "detalhes": [
+            {
+                "dia": "Segunda",
+                "data": "07/12",
+                "km": 65.0,
+                "sit": "Normal",
+                "km_ini": 0.0,
+                "km_fim": 65.0
+            },
+            {
+                "dia": "Terça",
+                "data": "08/12",
+                "km": 0.0,
+                "sit": "Feriado",
+                "km_ini": 0.0,
+                "km_fim": 0.0
+            },
+            {
+                "dia": "Quarta",
+                "data": "09/12",
+                "km": 71.0,
+                "sit": "Normal",
+                "km_ini": 0.0,
+                "km_fim": 71.0
+            },
+            {
+                "dia": "Quinta",
+                "data": "10/12",
+                "km": 68.0,
+                "sit": "Normal",
+                "km_ini": 0.0,
+                "km_fim": 68.0
+            },
+            {
+                "dia": "Sexta",
+                "data": "11/12",
+                "km": 61.0,
+                "sit": "Normal",
+                "km_ini": 0.0,
+                "km_fim": 61.0
+            }
+        ],
+        "observacao_adriana": ""
     }
 }
