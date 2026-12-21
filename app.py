@@ -116,9 +116,9 @@ DADOS_PROMOTORES = {
         "email": "Crbruno27123@gmail.com"
     },
     "Madalla Teixeira Reis": {
-        "endereco": "Rua Odilon Machado, 105 - Tocantins/MG",
-        "email": "madallareis66@gmail.com"
-    }
+            "endereco": "Rua Odilon Machado, 105 - Tocantins/MG",
+            "email": "madallareis66@gmail.com"
+        },
 }
 
 PROMOTORES = list(DADOS_PROMOTORES.keys())
@@ -128,6 +128,9 @@ EMAIL_ADRIANA = "adriana@minassal.com.br"
 EMAIL_REMETENTE = "beneditobandola@gmail.com"
 VALOR_KM_TAXA = 1.17
 ARQUIVO_JSON_GERAL = "historico_km_geral.json"
+ARQUIVO_JSON_STATUS_PROMOTORES = "promotores_status.json"
+# Quem ja entra desabilitado na primeira vez (antes de existir o arquivo de status)
+PROMOTORES_DESABILITADOS_PADRAO = {"Madalla Teixeira Reis"}
 NOME_LOGOTIPO = "MINASSAL_LOGOS-04.png"
 
 # ==============================================================================
@@ -514,7 +517,62 @@ def salvar_base_historico_github(historico_dict, mensagem_commit="Atualização 
         st.error(f"Erro ao salvar dados no GitHub: {e}")
         return False
 
+
+# --- STATUS ATIVO/DESABILITADO DOS PROMOTORES (JSON SEPARADO NO GITHUB) ---
+def _carregar_json_github(arquivo_json):
+    token, repo, branch = get_github_credentials()
+    if not token or not repo:
+        return {}, None
+    url = f"https://api.github.com/repos/{repo}/contents/{arquivo_json}?ref={branch}"
+    headers = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github.v3+json"}
+    try:
+        response = requests.get(url, headers=headers, timeout=10)
+        if response.status_code == 200:
+            data = response.json()
+            conteudo_json = json.loads(base64.b64decode(data.get("content", "")).decode("utf-8"))
+            return (conteudo_json if isinstance(conteudo_json, dict) else {}), data.get("sha", "")
+    except Exception:
+        pass
+    return {}, None
+
+def carregar_status_promotores():
+    dados_status, _ = _carregar_json_github(ARQUIVO_JSON_STATUS_PROMOTORES)
+    # Arquivo inexistente: todos ativos, exceto quem esta no padrao de desabilitados.
+    return {
+        nome: bool(dados_status.get(nome, nome not in PROMOTORES_DESABILITADOS_PADRAO))
+        for nome in PROMOTORES
+    }
+
+def salvar_status_promotores(status_dict):
+    token, repo, branch = get_github_credentials()
+    if not token or not repo:
+        st.error("Credenciais do GitHub não configuradas nos Secrets do Streamlit!")
+        return False
+    _, sha_recente = _carregar_json_github(ARQUIVO_JSON_STATUS_PROMOTORES)
+    url = f"https://api.github.com/repos/{repo}/contents/{ARQUIVO_JSON_STATUS_PROMOTORES}"
+    headers = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github.v3+json"}
+    conteudo_base64 = base64.b64encode(
+        json.dumps(status_dict, indent=4, ensure_ascii=False).encode("utf-8")
+    ).decode("utf-8")
+    payload = {
+        "message": "Atualização de promotores ativos/desabilitados",
+        "content": conteudo_base64,
+        "branch": branch,
+    }
+    if sha_recente:
+        payload["sha"] = sha_recente
+    try:
+        response = requests.put(url, headers=headers, json=payload, timeout=10)
+        return response.status_code in [200, 201]
+    except requests.RequestException as e:
+        st.error(f"Erro ao salvar status dos promotores no GitHub: {e}")
+        return False
+
+def promotores_ativos(status_dict):
+    return [nome for nome in PROMOTORES if status_dict.get(nome, True)]
 HISTORICO_GERAL, SHA_GERAL = carregar_base_historico_github()
+STATUS_PROMOTORES = carregar_status_promotores()
+PROMOTORES_ATIVOS = promotores_ativos(STATUS_PROMOTORES)
 
 # ==============================================================================
 # TELA DE IDENTIFICAÇÃO (COM AUTENTICAÇÃO PARA BENEDITO)
@@ -526,7 +584,7 @@ if not st.session_state.usuario_ativo:
     st.markdown("<h1 style='text-align: center; color: #FDD818 !important;'># ACESSO DE PROMOTORES</h1>", unsafe_allow_html=True)
     st.markdown("<p style='text-align: center; color: #888;'>SELECIONE SEU PERFIL OU ENTRE NA ÁREA DE GESTÃO</p>", unsafe_allow_html=True)
     
-    opcoes_acesso = ["-- Selecione seu perfil ou área --", "👑 Benedito Bandola (Painel de Gestão)", "🧪 [ÁREA DE TESTES / SIMULAÇÃO]"] + PROMOTORES
+    opcoes_acesso = ["-- Selecione seu perfil ou área --", "👑 Benedito Bandola (Painel de Gestão)", "🧪 [ÁREA DE TESTES / SIMULAÇÃO]"] + PROMOTORES_ATIVOS
     escolha_promotor = st.selectbox("QUEM É VOCÊ?", options=opcoes_acesso)
     
     senha_admin = ""
@@ -549,6 +607,9 @@ if not st.session_state.usuario_ativo:
     st.stop()
 
 promotor_sel = st.session_state.usuario_ativo
+if promotor_sel in PROMOTORES and promotor_sel not in PROMOTORES_ATIVOS:
+    st.session_state.usuario_ativo = None
+    st.rerun()
 is_admin_benedito = ("Benedito Bandola" in promotor_sel)
 is_area_teste = ("ÁREA DE TESTES" in promotor_sel)
 
@@ -564,6 +625,22 @@ if is_admin_benedito:
         st.rerun()
 
     st.divider()
+
+    with st.expander("🚫 HABILITAR / DESABILITAR PROMOTORES", expanded=False):
+        st.caption("Promotor desabilitado não aparece na tela de acesso e não consegue entrar. O histórico dele continua guardado e visível na consulta.")
+        novo_status_promotores = {}
+        for idx_prom, nome_prom in enumerate(PROMOTORES):
+            novo_status_promotores[nome_prom] = st.checkbox(
+                f"{nome_prom} — ativo",
+                value=STATUS_PROMOTORES.get(nome_prom, True),
+                key=f"status_promotor_{idx_prom}",
+            )
+        if st.button("💾 SALVAR PROMOTORES ATIVOS/DESABILITADOS"):
+            if salvar_status_promotores(novo_status_promotores):
+                st.success("✅ Status dos promotores salvo com sucesso!")
+                st.rerun()
+            else:
+                st.error("Erro ao salvar o status dos promotores no GitHub.")
 
     with st.expander("🗑️ EXCLUIR LANÇAMENTO DE UM PROMOTOR (COM JUSTIFICATIVA)", expanded=False):
         if HISTORICO_GERAL:
@@ -724,7 +801,7 @@ if is_admin_benedito:
         total_pago_semana = df_resumo["Total (R$)"].sum()
         
         m1, m2, m3 = st.columns(3)
-        m1.metric("PROMOTORES LANÇARAM", f"{len(df_resumo)} / {len(PROMOTORES)}")
+        m1.metric("PROMOTORES LANÇARAM", f"{len(df_resumo)} / {len(PROMOTORES_ATIVOS)}")
         m2.metric("TOTAL KM DA SEMANA", f"{float_para_str_br(total_km_semana)} km")
         m3.metric("VALOR TOTAL DA SEMANA", f"R$ {float_para_str_br(total_pago_semana)}")
 
@@ -803,11 +880,11 @@ if is_area_teste:
     st.markdown("### 🧪 ÁREA DE TESTES E SIMULAÇÃO")
     st.info("Escolha abaixo o promotor (ou todos em lote), informe a semana e clique para gerar e disparar os testes de e-mail com PDF.")
     
-    escolha_teste_promotor = st.selectbox("ESCOLHA O PROMOTOR PARA O TESTE:", options=["🔄 Todos os Promotores (Lote)"] + PROMOTORES)
+    escolha_teste_promotor = st.selectbox("ESCOLHA O PROMOTOR PARA O TESTE:", options=["🔄 Todos os Promotores (Lote)"] + PROMOTORES_ATIVOS)
     num_semana_teste = st.number_input("Nº DA SEMANA PARA O TESTE:", min_value=1, max_value=53, value=obter_semana_padrao_inteligente())
     
     if st.button("⚡ GERAR E DISPARAR TESTE(S) AGORA"):
-        promotores_alvo = PROMOTORES if escolha_teste_promotor == "🔄 Todos os Promotores (Lote)" else [escolha_teste_promotor]
+        promotores_alvo = PROMOTORES_ATIVOS if escolha_teste_promotor == "🔄 Todos os Promotores (Lote)" else [escolha_teste_promotor]
         seg_t, dom_t = calcular_intervalo_semana(num_semana_teste)
         int_str_t = f"{seg_t.strftime('%d/%m/%Y')} a {dom_t.strftime('%d/%m/%Y')}"
 
