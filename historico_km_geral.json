@@ -3745,66 +3745,73 @@
         "observacao_adriana": ""
     },
     "Carolina Rodrigues Bruno_S51": {
-        "id": 1797858683,
+        "id": 1797866015,
         "semana_ref": "51",
         "intervalo_datas": "14/12/2026 a 20/12/2026",
         "promotor": "Carolina Rodrigues Bruno",
-        "status": "RASCUNHO",
+        "status": "FINALIZADO",
         "is_teste": false,
-        "km_total": 407.0,
-        "valor_km": 476.19,
-        "valor_extras": 49.3,
-        "valor_total": 525.49,
+        "km_total": 306.0,
+        "valor_km": 358.02,
+        "valor_extras": 53.1,
+        "valor_total": 411.12,
         "gastos_extras": [
             {
                 "data": "14/12",
-                "desc": "Pedágio ida / volta  + Correio",
-                "valor": 49.3
+                "desc": "Pedágio",
+                "valor": 49.4
+            },
+            {
+                "data": "17/12",
+                "desc": "Correio",
+                "valor": 3.7
             }
         ],
         "detalhes": [
             {
                 "dia": "Segunda",
                 "data": "14/12",
-                "km": 187.0,
+                "km": 160.0,
                 "sit": "Normal",
                 "km_ini": 0.0,
-                "km_fim": 187.0
+                "km_fim": 160.0
             },
             {
                 "dia": "Terça",
                 "data": "15/12",
-                "km": 53.0,
+                "km": 32.0,
                 "sit": "Normal",
                 "km_ini": 0.0,
-                "km_fim": 53.0
+                "km_fim": 32.0
             },
             {
                 "dia": "Quarta",
                 "data": "16/12",
-                "km": 59.0,
+                "km": 29.0,
                 "sit": "Normal",
                 "km_ini": 0.0,
-                "km_fim": 59.0
+                "km_fim": 29.0
             },
             {
                 "dia": "Quinta",
                 "data": "17/12",
-                "km": 55.0,
+                "km": 30.0,
                 "sit": "Normal",
                 "km_ini": 0.0,
-                "km_fim": 55.0
+                "km_fim": 30.0
             },
             {
                 "dia": "Sexta",
                 "data": "18/12",
-                "km": 53.0,
+                "km": 55.0,
                 "sit": "Normal",
                 "km_ini": 0.0,
-                "km_fim": 53.0
+                "km_fim": 55.0
             }
         ],
         "observacao_adriana": "",
-        "correcao_semana_passada": true
+        "observacao_ultima_semana": "",
+        "correcao_semana_passada": true,
+        "observacao_correcao_semana_passada": "Correção de quilometragem da semana passada."
     }
 }
