@@ -3749,7 +3749,7 @@
         "semana_ref": "51",
         "intervalo_datas": "14/12/2026 a 20/12/2026",
         "promotor": "Carolina Rodrigues Bruno",
-        "status": "FINALIZADO",
+        "status": "RASCUNHO",
         "is_teste": false,
         "km_total": 407.0,
         "valor_km": 476.19,
@@ -3804,6 +3804,7 @@
                 "km_fim": 53.0
             }
         ],
-        "observacao_adriana": ""
+        "observacao_adriana": "",
+        "correcao_semana_passada": true
     }
 }
