@@ -3813,5 +3813,70 @@
         "observacao_ultima_semana": "",
         "correcao_semana_passada": true,
         "observacao_correcao_semana_passada": "Correção de quilometragem da semana passada."
+    },
+    "Fernanda Dias Ferreira_S52": {
+        "id": 1797881375,
+        "semana_ref": "52",
+        "intervalo_datas": "21/12/2026 a 27/12/2026",
+        "promotor": "Fernanda Dias Ferreira",
+        "status": "FINALIZADO",
+        "is_teste": false,
+        "km_total": 271.0,
+        "valor_km": 317.07,
+        "valor_extras": 5.0,
+        "valor_total": 322.07,
+        "gastos_extras": [
+            {
+                "data": "15/12",
+                "desc": "impressao",
+                "valor": 5.0
+            }
+        ],
+        "detalhes": [
+            {
+                "dia": "Segunda",
+                "data": "21/12",
+                "km": 46.0,
+                "sit": "Normal",
+                "km_ini": 88138.0,
+                "km_fim": 88184.0
+            },
+            {
+                "dia": "Terça",
+                "data": "22/12",
+                "km": 56.0,
+                "sit": "Normal",
+                "km_ini": 88184.0,
+                "km_fim": 88240.0
+            },
+            {
+                "dia": "Quarta",
+                "data": "23/12",
+                "km": 51.0,
+                "sit": "Normal",
+                "km_ini": 88240.0,
+                "km_fim": 88291.0
+            },
+            {
+                "dia": "Quinta",
+                "data": "24/12",
+                "km": 69.0,
+                "sit": "Normal",
+                "km_ini": 88291.0,
+                "km_fim": 88360.0
+            },
+            {
+                "dia": "Sexta",
+                "data": "25/12",
+                "km": 49.0,
+                "sit": "Normal",
+                "km_ini": 88360.0,
+                "km_fim": 88409.0
+            }
+        ],
+        "observacao_adriana": "",
+        "observacao_ultima_semana": "",
+        "correcao_semana_passada": false,
+        "observacao_correcao_semana_passada": ""
     }
 }
