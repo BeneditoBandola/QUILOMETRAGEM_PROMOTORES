@@ -3678,17 +3678,28 @@
         "observacao_adriana": ""
     },
     "Pamela Camila de Almeida Alexandrino_S51": {
-        "id": 1797852457,
+        "id": 1797852740,
         "semana_ref": "51",
         "intervalo_datas": "14/12/2026 a 20/12/2026",
         "promotor": "Pamela Camila de Almeida Alexandrino",
-        "status": "RASCUNHO",
+        "status": "FINALIZADO",
         "is_teste": false,
         "km_total": 578.4000000000001,
         "valor_km": 676.7280000000001,
-        "valor_extras": 0,
-        "valor_total": 676.7280000000001,
-        "gastos_extras": [],
+        "valor_extras": 77.4,
+        "valor_total": 754.128,
+        "gastos_extras": [
+            {
+                "data": "17/12",
+                "desc": "Pedágio três corações ida e volta 15,80 cada",
+                "valor": 31.6
+            },
+            {
+                "data": "17/12",
+                "desc": "Almoço referente dia 15 e 16 22,90",
+                "valor": 45.8
+            }
+        ],
         "detalhes": [
             {
                 "dia": "Segunda",
