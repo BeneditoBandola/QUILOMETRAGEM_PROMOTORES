@@ -3622,11 +3622,11 @@
         "observacao_adriana": ""
     },
     "Saruete Valeska Stabile de Oliveira_S51": {
-        "id": 1797850918,
+        "id": 1797850928,
         "semana_ref": "51",
         "intervalo_datas": "14/12/2026 a 20/12/2026",
         "promotor": "Saruete Valeska Stabile de Oliveira",
-        "status": "RASCUNHO",
+        "status": "FINALIZADO",
         "is_teste": false,
         "km_total": 311.0,
         "valor_km": 363.87,
