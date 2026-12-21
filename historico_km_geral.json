@@ -3878,5 +3878,64 @@
         "observacao_ultima_semana": "",
         "correcao_semana_passada": false,
         "observacao_correcao_semana_passada": ""
+    },
+    "Fernanda Dias Ferreira_S51": {
+        "id": 1797882733,
+        "semana_ref": "51",
+        "intervalo_datas": "14/12/2026 a 20/12/2026",
+        "promotor": "Fernanda Dias Ferreira",
+        "status": "FINALIZADO",
+        "is_teste": false,
+        "km_total": 271.0,
+        "valor_km": 317.07,
+        "valor_extras": 0,
+        "valor_total": 317.07,
+        "gastos_extras": [],
+        "detalhes": [
+            {
+                "dia": "Segunda",
+                "data": "14/12",
+                "km": 46.0,
+                "sit": "Normal",
+                "km_ini": 88200.0,
+                "km_fim": 88246.0
+            },
+            {
+                "dia": "Terça",
+                "data": "15/12",
+                "km": 56.0,
+                "sit": "Normal",
+                "km_ini": 88246.0,
+                "km_fim": 88302.0
+            },
+            {
+                "dia": "Quarta",
+                "data": "16/12",
+                "km": 51.0,
+                "sit": "Normal",
+                "km_ini": 88302.0,
+                "km_fim": 88353.0
+            },
+            {
+                "dia": "Quinta",
+                "data": "17/12",
+                "km": 69.0,
+                "sit": "Normal",
+                "km_ini": 88353.0,
+                "km_fim": 88422.0
+            },
+            {
+                "dia": "Sexta",
+                "data": "18/12",
+                "km": 49.0,
+                "sit": "Normal",
+                "km_ini": 88422.0,
+                "km_fim": 88471.0
+            }
+        ],
+        "observacao_adriana": "",
+        "observacao_ultima_semana": "",
+        "correcao_semana_passada": false,
+        "observacao_correcao_semana_passada": ""
     }
 }
