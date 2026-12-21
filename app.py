@@ -14,7 +14,11 @@ from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from email.mime.base import MIMEBase
 from email import encoders
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone, date
+try:
+    from zoneinfo import ZoneInfo
+except Exception:
+    ZoneInfo = None
 from reportlab.lib.pagesizes import A4
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, HRFlowable, Image
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
@@ -174,6 +178,88 @@ def obter_semana_padrao_inteligente():
     return semana_padrao
 
 # ==============================================================================
+# MODO ESPECIAL - ULTIMA SEMANA DO ANO (21 E 22/12/2026)
+# ==============================================================================
+CHAVE_MODO_ESPECIAL = "_modo_especial_ultima_semana"
+OBS_ULTIMA_SEMANA = "Última semana do ano — pagamento antecipado da quilometragem da semana passada e desta, por motivo das férias coletivas a partir de 23/12."
+DATA_SEGUNDA_ESPECIAL = date(2026, 12, 21)
+DATA_TERCA_ESPECIAL = date(2026, 12, 22)
+
+def hoje_brasilia():
+    try:
+        if ZoneInfo is not None:
+            return datetime.now(ZoneInfo("America/Sao_Paulo")).date()
+    except Exception:
+        pass
+    return datetime.now(timezone(timedelta(hours=-3))).date()
+
+def semana_especial_ativa(modo_ligado, segunda_semana):
+    """True somente com o modo ligado E na semana que comeca em 21/12/2026."""
+    if not modo_ligado:
+        return False
+    data_segunda = segunda_semana.date() if isinstance(segunda_semana, datetime) else segunda_semana
+    return data_segunda == DATA_SEGUNDA_ESPECIAL
+
+def envio_especial_liberado(modo_ligado, segunda_semana, hoje=None):
+    """Fora da semana especial (ou modo desligado) libera; nela, so 21 e 22/12/2026."""
+    if not semana_especial_ativa(modo_ligado, segunda_semana):
+        return True
+    if hoje is None:
+        hoje = hoje_brasilia()
+    return hoje in (DATA_SEGUNDA_ESPECIAL, DATA_TERCA_ESPECIAL)
+
+# ==============================================================================
+# CORRECAO DA QUILOMETRAGEM DA SEMANA PASSADA
+# ==============================================================================
+OBS_CORRECAO_SEMANA_PASSADA = "Correção de quilometragem da semana passada."
+
+def segunda_da_data(data_ref):
+    """Segunda-feira da semana ISO que contem a data informada."""
+    if isinstance(data_ref, datetime):
+        data_ref = data_ref.date()
+    return data_ref - timedelta(days=data_ref.weekday())
+
+def resolver_segunda_semana(num_semana, hoje=None):
+    """Segunda-feira da semana selecionada, resolvendo a virada de ano.
+
+    O numero da semana sozinho e ambiguo na virada (ex.: semana 53 do ano
+    anterior x semana 1 do ano novo), entao escolhe, entre os anos ISO
+    vizinhos, a segunda-feira mais proxima da semana atual.
+    """
+    if hoje is None:
+        hoje = hoje_brasilia()
+    segunda_atual = segunda_da_data(hoje)
+    candidatos = []
+    for ano_iso in (hoje.year - 1, hoje.year, hoje.year + 1):
+        try:
+            candidatos.append(date.fromisocalendar(ano_iso, int(num_semana), 1))
+        except ValueError:
+            continue
+    if not candidatos:
+        segunda, _ = calcular_intervalo_semana(num_semana)
+        return segunda.date()
+    return min(candidatos, key=lambda d: abs((d - segunda_atual).days))
+
+def classificar_semana_promotor(segunda_selecionada, hoje=None):
+    """Classifica a semana selecionada comparando segundas-feiras.
+
+    Retorna "passada" (semana imediatamente anterior, corrigivel),
+    "encerrada" (anterior a semana passada, bloqueada para o promotor)
+    ou "normal" (semana atual ou futura, fluxo de sempre).
+    """
+    if hoje is None:
+        hoje = hoje_brasilia()
+    if isinstance(segunda_selecionada, datetime):
+        segunda_selecionada = segunda_selecionada.date()
+    segunda_atual = segunda_da_data(hoje)
+    segunda_passada = segunda_atual - timedelta(days=7)
+    if segunda_selecionada == segunda_passada:
+        return "passada"
+    if segunda_selecionada < segunda_passada:
+        return "encerrada"
+    return "normal"
+
+# ==============================================================================
 # RODAPÉ DE PROTEÇÃO E AUTORIA
 # ==============================================================================
 def adicionar_rodape(canvas, doc):
@@ -324,6 +410,20 @@ def gerar_pdf_resumo_financeiro(promotor_nome, semana_num, payload_dados, caminh
         elementos.append(Spacer(1, 3))
         elementos.append(Paragraph(obs_adriana, ParagraphStyle('OBT', fontName='Helvetica-Oblique', fontSize=8.5, textColor=colors.HexColor('#333333'))))
 
+    obs_ultima_semana = payload_dados.get("observacao_ultima_semana", "")
+    if obs_ultima_semana.strip():
+        elementos.append(Spacer(1, 15))
+        elementos.append(Paragraph("<b>OBSERVAÇÃO — ÚLTIMA SEMANA DO ANO:</b>", ParagraphStyle('OBUS', fontName='Helvetica-Bold', fontSize=9, textColor=colors.HexColor('#134074'))))
+        elementos.append(Spacer(1, 3))
+        elementos.append(Paragraph(obs_ultima_semana, ParagraphStyle('OBUST', fontName='Helvetica-Oblique', fontSize=8.5, textColor=colors.HexColor('#333333'))))
+
+    obs_correcao = payload_dados.get("observacao_correcao_semana_passada", "")
+    if obs_correcao.strip():
+        elementos.append(Spacer(1, 15))
+        elementos.append(Paragraph("<b>OBSERVAÇÃO — CORREÇÃO:</b>", ParagraphStyle('OBCOR', fontName='Helvetica-Bold', fontSize=9, textColor=colors.HexColor('#134074'))))
+        elementos.append(Spacer(1, 3))
+        elementos.append(Paragraph(obs_correcao, ParagraphStyle('OBCORT', fontName='Helvetica-Oblique', fontSize=8.5, textColor=colors.HexColor('#333333'))))
+
     elementos.append(Spacer(1, 15))
 
     total_geral = payload_dados.get("valor_total", 0.0)
@@ -372,6 +472,26 @@ def enviar_email_com_pdf(promotor_nome, semana_num, intervalo, payload_dados):
             '</div>'
         )
 
+    obs_ultima_semana = payload_dados.get("observacao_ultima_semana", "")
+    bloco_obs_ultima_semana = ""
+    if obs_ultima_semana.strip():
+        bloco_obs_ultima_semana = (
+            '<div style="background-color: #EAF1FB; border-left: 4px solid #134074; padding: 10px; margin: 15px 0;">'
+            '<p style="margin: 0; font-size: 13px; color: #333;"><b>📌 Última semana do ano:</b></p>'
+            f'<p style="margin: 5px 0 0 0; font-size: 13px; color: #444; font-style: italic;">{obs_ultima_semana}</p>'
+            '</div>'
+        )
+
+    obs_correcao = payload_dados.get("observacao_correcao_semana_passada", "")
+    bloco_obs_correcao = ""
+    if obs_correcao.strip():
+        bloco_obs_correcao = (
+            '<div style="background-color: #EAF1FB; border-left: 4px solid #134074; padding: 10px; margin: 15px 0;">'
+            '<p style="margin: 0; font-size: 13px; color: #333;"><b>✏️ Correção:</b></p>'
+            f'<p style="margin: 5px 0 0 0; font-size: 13px; color: #444; font-style: italic;">{obs_correcao}</p>'
+            '</div>'
+        )
+
     corpo_html = f"""
     <html>
       <body style="font-family: Arial, sans-serif; color: #333;">
@@ -379,6 +499,8 @@ def enviar_email_com_pdf(promotor_nome, semana_num, intervalo, payload_dados):
         <p><b>Promotor(a):</b> {promotor_nome}</p>
         <p><b>Semana de Referência:</b> Semana {semana_num} ({intervalo})</p>
         <hr/>
+        {bloco_obs_correcao}
+        {bloco_obs_ultima_semana}
         {bloco_obs_email}
         <p>Segue em anexo o resumo financeiro executivo em PDF contendo o detalhamento de KM e despesas extras.</p>
         <p><b>Valor Total a Pagar: R$ {float_para_str_br(payload_dados['valor_total'])}</b></p>
@@ -535,8 +657,9 @@ def _carregar_json_github(arquivo_json):
         pass
     return {}, None
 
-def carregar_status_promotores():
-    dados_status, _ = _carregar_json_github(ARQUIVO_JSON_STATUS_PROMOTORES)
+def carregar_status_promotores(dados_status=None):
+    if dados_status is None:
+        dados_status, _ = _carregar_json_github(ARQUIVO_JSON_STATUS_PROMOTORES)
     # Arquivo inexistente: todos ativos, exceto quem esta no padrao de desabilitados.
     return {
         nome: bool(dados_status.get(nome, nome not in PROMOTORES_DESABILITADOS_PADRAO))
@@ -548,11 +671,14 @@ def salvar_status_promotores(status_dict):
     if not token or not repo:
         st.error("Credenciais do GitHub não configuradas nos Secrets do Streamlit!")
         return False
-    _, sha_recente = _carregar_json_github(ARQUIVO_JSON_STATUS_PROMOTORES)
+    dados_existentes, sha_recente = _carregar_json_github(ARQUIVO_JSON_STATUS_PROMOTORES)
+    # Mescla para nao apagar outras chaves do arquivo (ex.: modo especial)
+    dados_mesclados = dict(dados_existentes)
+    dados_mesclados.update(status_dict)
     url = f"https://api.github.com/repos/{repo}/contents/{ARQUIVO_JSON_STATUS_PROMOTORES}"
     headers = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github.v3+json"}
     conteudo_base64 = base64.b64encode(
-        json.dumps(status_dict, indent=4, ensure_ascii=False).encode("utf-8")
+        json.dumps(dados_mesclados, indent=4, ensure_ascii=False).encode("utf-8")
     ).decode("utf-8")
     payload = {
         "message": "Atualização de promotores ativos/desabilitados",
@@ -570,9 +696,39 @@ def salvar_status_promotores(status_dict):
 
 def promotores_ativos(status_dict):
     return [nome for nome in PROMOTORES if status_dict.get(nome, True)]
+
+def salvar_modo_especial(ligado):
+    token, repo, branch = get_github_credentials()
+    if not token or not repo:
+        st.error("Credenciais do GitHub não configuradas nos Secrets do Streamlit!")
+        return False
+    dados_existentes, sha_recente = _carregar_json_github(ARQUIVO_JSON_STATUS_PROMOTORES)
+    dados_mesclados = dict(dados_existentes)
+    dados_mesclados[CHAVE_MODO_ESPECIAL] = bool(ligado)
+    url = f"https://api.github.com/repos/{repo}/contents/{ARQUIVO_JSON_STATUS_PROMOTORES}"
+    headers = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github.v3+json"}
+    conteudo_base64 = base64.b64encode(
+        json.dumps(dados_mesclados, indent=4, ensure_ascii=False).encode("utf-8")
+    ).decode("utf-8")
+    payload = {
+        "message": "Modo especial ultima semana do ano " + ("ligado" if ligado else "desligado"),
+        "content": conteudo_base64,
+        "branch": branch,
+    }
+    if sha_recente:
+        payload["sha"] = sha_recente
+    try:
+        response = requests.put(url, headers=headers, json=payload, timeout=10)
+        return response.status_code in [200, 201]
+    except requests.RequestException as e:
+        st.error(f"Erro ao salvar o modo especial no GitHub: {e}")
+        return False
+
 HISTORICO_GERAL, SHA_GERAL = carregar_base_historico_github()
-STATUS_PROMOTORES = carregar_status_promotores()
+DADOS_STATUS_RAW, _ = _carregar_json_github(ARQUIVO_JSON_STATUS_PROMOTORES)
+STATUS_PROMOTORES = carregar_status_promotores(DADOS_STATUS_RAW)
 PROMOTORES_ATIVOS = promotores_ativos(STATUS_PROMOTORES)
+MODO_ESPECIAL_LIGADO = bool(DADOS_STATUS_RAW.get(CHAVE_MODO_ESPECIAL, False))
 
 # ==============================================================================
 # TELA DE IDENTIFICAÇÃO (COM AUTENTICAÇÃO PARA BENEDITO)
@@ -641,6 +797,21 @@ if is_admin_benedito:
                 st.rerun()
             else:
                 st.error("Erro ao salvar o status dos promotores no GitHub.")
+
+    with st.expander("🎄 MODO ESPECIAL — ÚLTIMA SEMANA DO ANO (21 E 22/12/2026)", expanded=False):
+        st.caption("Ligado, vale somente para a semana de 21/12/2026: o promotor lança só segunda (21/12) e terça (22/12, pode ser estimada) e o envio fica liberado só nesses dois dias, com a observação de última semana do ano no PDF e no e-mail. Desligado, o app funciona exatamente como sempre. Lembre de desligar quando voltar em janeiro.")
+        st.markdown(f"**Situação atual:** {'🟢 LIGADO' if MODO_ESPECIAL_LIGADO else '⚪ DESLIGADO'}")
+        novo_modo_especial = st.checkbox(
+            "Modo especial — última semana do ano",
+            value=MODO_ESPECIAL_LIGADO,
+            key="modo_especial_ultima_semana",
+        )
+        if st.button("💾 SALVAR MODO ESPECIAL"):
+            if salvar_modo_especial(novo_modo_especial):
+                st.success("✅ Modo especial " + ("ligado" if novo_modo_especial else "desligado") + " e salvo com sucesso!")
+                st.rerun()
+            else:
+                st.error("Erro ao salvar o modo especial no GitHub.")
 
     with st.expander("🗑️ EXCLUIR LANÇAMENTO DE UM PROMOTOR (COM JUSTIFICATIVA)", expanded=False):
         if HISTORICO_GERAL:
@@ -980,10 +1151,32 @@ st.caption("Selecione com atenção o número da semana correspondente aos seus 
 semana_padrao_default = obter_semana_padrao_inteligente()
 num_semana = st.number_input("Nº DA SEMANA DE REFERÊNCIA:", min_value=1, max_value=53, value=semana_padrao_default)
 
-segunda, domingo = calcular_intervalo_semana(num_semana)
+segunda = datetime.combine(resolver_segunda_semana(num_semana), datetime.min.time())
+domingo = segunda + timedelta(days=6)
 intervalo_str = f"{segunda.strftime('%d/%m/%Y')} a {domingo.strftime('%d/%m/%Y')}"
+classificacao_semana = classificar_semana_promotor(segunda)
 
-st.markdown(f"""
+modo_especial_semana = semana_especial_ativa(MODO_ESPECIAL_LIGADO, segunda)
+envio_liberado = envio_especial_liberado(MODO_ESPECIAL_LIGADO, segunda)
+if modo_especial_semana:
+    st.warning("🎄 **ÚLTIMA SEMANA DO ANO:** por motivo das férias coletivas a partir de 23/12, lance somente **segunda (21/12)** e **terça (22/12)**. A quilometragem de terça pode ser estimada. O envio desta semana fica liberado somente hoje e amanhã (21 e 22/12).")
+    if not envio_liberado:
+        st.error("🔒 O prazo de envio desta semana já encerrou (era somente 21 e 22/12/2026). Não é mais possível salvar rascunho nem finalizar esta semana pelo aplicativo.")
+
+if modo_especial_semana:
+    st.markdown(f"""
+<div style='padding: 14px; background: #141414; border: 1px solid #333; border-left: 5px solid #FDD818; border-radius: 6px; margin-bottom: 20px;'>
+    <h4 style='color: #FDD818 !important; margin: 0 0 8px 0;'>📌 ÚLTIMA SEMANA DO ANO — SEMANA {num_semana}:</h4>
+    <p style='font-size: 16px; margin: 0 0 10px 0;'><b>Lançar somente segunda e terça (férias coletivas a partir de 23/12/2026)</b></p>
+    <hr style='border-color: #222; margin: 8px 0;'/>
+    <ul style='font-size: 13px; color: #AAA; margin: 4px 0 0 0; padding-left: 20px;'>
+        <li>Segunda-feira: {(segunda).strftime('%d/%m/%Y')}</li>
+        <li>Terça-feira: {(segunda + timedelta(days=1)).strftime('%d/%m/%Y')} (pode ser estimada)</li>
+    </ul>
+</div>
+""", unsafe_allow_html=True)
+else:
+    st.markdown(f"""
 <div style='padding: 14px; background: #141414; border: 1px solid #333; border-left: 5px solid #FDD818; border-radius: 6px; margin-bottom: 20px;'>
     <h4 style='color: #FDD818 !important; margin: 0 0 8px 0;'>📌 CALENDÁRIO EXATO DA SEMANA {num_semana}:</h4>
     <p style='font-size: 16px; margin: 0 0 10px 0;'><b>De {segunda.strftime('%d/%m/%Y')} até {domingo.strftime('%d/%m/%Y')}</b></p>
@@ -999,7 +1192,7 @@ st.markdown(f"""
         <li>Domingo: {(segunda + timedelta(days=6)).strftime('%d/%m/%Y')} (Opcional)</li>
     </ul>
 </div>
-""", unsafe_allow_html=True)
+    """, unsafe_allow_html=True)
 
 chave_registro = f"{promotor_sel}_S{num_semana}"
 dados_salvos = HISTORICO_GERAL.get(chave_registro, None)
@@ -1012,18 +1205,37 @@ if dados_salvos and dados_salvos.get("status") == "FINALIZADO":
     is_t = dados_salvos.get("is_teste", False)
     txt_t = " [TESTE]" if is_t else ""
     st.success(f"🔒 **SEMANA {num_semana} FINALIZADA E TRANSMITIDA{txt_t}.** Todos os campos estão bloqueados.")
-    if st.button("🔓 REABRIR PARA CORREÇÃO"):
-        dados_salvos["status"] = "RASCUNHO"
-        HISTORICO_GERAL[chave_registro] = dados_salvos
-        sucesso_reabrir = salvar_base_historico_github(
-            HISTORICO_GERAL,
-            mensagem_commit=f"Reaberto para edição S{num_semana} - {promotor_sel}"
-        )
-        if sucesso_reabrir:
-            st.success("Semana destravada com sucesso!")
-            st.rerun()
+    if classificacao_semana == "passada":
+        st.info("✏️ Esta é a semana passada. Se precisar corrigir a quilometragem já enviada, use o botão abaixo. Ao finalizar de novo, o e-mail com o PDF é reenviado com os valores corrigidos.")
+        if st.button("✏️ CORRIGIR QUILOMETRAGEM JÁ ENVIADA (SEMANA PASSADA)"):
+            dados_salvos["status"] = "RASCUNHO"
+            dados_salvos["correcao_semana_passada"] = True
+            HISTORICO_GERAL[chave_registro] = dados_salvos
+            sucesso_reabrir = salvar_base_historico_github(
+                HISTORICO_GERAL,
+                mensagem_commit=f"Reaberto para correção da semana passada S{num_semana} - {promotor_sel}"
+            )
+            if sucesso_reabrir:
+                st.success("Semana passada destravada para correção!")
+                st.rerun()
+    elif classificacao_semana == "encerrada":
+        st.info("🔒 Esta semana já está encerrada. Correções de semanas anteriores à semana passada só o gestor pode fazer.")
+    else:
+        if st.button("🔓 REABRIR PARA CORREÇÃO"):
+            dados_salvos["status"] = "RASCUNHO"
+            HISTORICO_GERAL[chave_registro] = dados_salvos
+            sucesso_reabrir = salvar_base_historico_github(
+                HISTORICO_GERAL,
+                mensagem_commit=f"Reaberto para edição S{num_semana} - {promotor_sel}"
+            )
+            if sucesso_reabrir:
+                st.success("Semana destravada com sucesso!")
+                st.rerun()
 elif dados_salvos:
-    st.warning(f"📝 Rascunho da Semana {num_semana} salvo em aberto. Edição liberada.")
+    if dados_salvos.get("correcao_semana_passada"):
+        st.warning(f"✏️ Você está corrigindo a quilometragem já enviada da Semana {num_semana} (semana passada). Ao finalizar de novo, o e-mail com o PDF é reenviado com os valores corrigidos.")
+    else:
+        st.warning(f"📝 Rascunho da Semana {num_semana} salvo em aberto. Edição liberada.")
 
 # ==============================================================================
 # REGISTROS DIÁRIOS (QUILOMETRAGEM COM CALENDÁRIO EXATO VINCULADO)
@@ -1034,20 +1246,25 @@ mapa_dados_salvos = {}
 if dados_salvos and "detalhes" in dados_salvos:
     mapa_dados_salvos = {d["dia"]: d for d in dados_salvos["detalhes"]}
 
-tem_sabado_salvo = "Sábado" in mapa_dados_salvos
-tem_domingo_salvo = "Domingo" in mapa_dados_salvos
+if modo_especial_semana:
+    # Ultima semana do ano: somente segunda e terca, sem opcoes de fim de semana.
+    # Dias antigos salvos alem de terca nao sao apagados do JSON ate salvar de novo.
+    dias_semana = ["Segunda", "Terça"]
+else:
+    tem_sabado_salvo = "Sábado" in mapa_dados_salvos
+    tem_domingo_salvo = "Domingo" in mapa_dados_salvos
 
-col_flag1, col_flag2 = st.columns(2)
-with col_flag1:
-    habilitar_sabado = st.checkbox("📅 Habilitar Sábado", value=tem_sabado_salvo, disabled=esta_finalizado)
-with col_flag2:
-    habilitar_domingo = st.checkbox("📅 Habilitar Domingo", value=tem_domingo_salvo, disabled=esta_finalizado)
+    col_flag1, col_flag2 = st.columns(2)
+    with col_flag1:
+        habilitar_sabado = st.checkbox("📅 Habilitar Sábado", value=tem_sabado_salvo, disabled=esta_finalizado)
+    with col_flag2:
+        habilitar_domingo = st.checkbox("📅 Habilitar Domingo", value=tem_domingo_salvo, disabled=esta_finalizado)
 
-dias_semana = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta"]
-if habilitar_sabado:
-    dias_semana.append("Sábado")
-if habilitar_domingo:
-    dias_semana.append("Domingo")
+    dias_semana = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta"]
+    if habilitar_sabado:
+        dias_semana.append("Sábado")
+    if habilitar_domingo:
+        dias_semana.append("Domingo")
 
 detalhes_dias = []
 km_total_calculado = 0.0
@@ -1214,7 +1431,10 @@ def construir_payload(status_envio):
         "valor_total": valor_total_reembolso,
         "gastos_extras": gastos_extras,
         "detalhes": detalhes_dias,
-        "observacao_adriana": dados_salvos.get("observacao_adriana", "") if dados_salvos else ""
+        "observacao_adriana": dados_salvos.get("observacao_adriana", "") if dados_salvos else "",
+        "observacao_ultima_semana": OBS_ULTIMA_SEMANA if modo_especial_semana else (dados_salvos.get("observacao_ultima_semana", "") if dados_salvos else ""),
+        "correcao_semana_passada": bool(dados_salvos.get("correcao_semana_passada")) if dados_salvos else False,
+        "observacao_correcao_semana_passada": OBS_CORRECAO_SEMANA_PASSADA if (status_envio == "FINALIZADO" and dados_salvos and dados_salvos.get("correcao_semana_passada")) else (dados_salvos.get("observacao_correcao_semana_passada", "") if dados_salvos else "")
     }
 
 st.write("")
@@ -1222,7 +1442,7 @@ if not esta_finalizado:
     col_btn1, col_btn2 = st.columns(2)
 
     with col_btn1:
-        if st.button("SALVAR RASCUNHO 💾"):
+        if st.button("SALVAR RASCUNHO 💾", disabled=not envio_liberado):
             payload = construir_payload("RASCUNHO")
             HISTORICO_GERAL[chave_registro] = payload
             sucesso = salvar_base_historico_github(
@@ -1239,7 +1459,7 @@ if not esta_finalizado:
         confirmacao_texto = st.text_input(f"DIGITE 'SIM' PARA CONFIRMAR O ENVIO DA SEMANA {num_semana}:", placeholder="Digite SIM aqui", key=f"conf_envio_s{num_semana}")
         termo_aceito = st.checkbox("Li e concordo com os termos e valores informados")
         
-        if st.button("FINALIZAR SEMANA 🚀", type="primary"):
+        if st.button("FINALIZAR SEMANA 🚀", type="primary", disabled=not envio_liberado):
             if confirmacao_texto.strip().upper() != "SIM":
                 st.error(f"❌ Você precisa digitar 'SIM' no campo acima confirmando que está enviando a Semana {num_semana}!")
             elif not termo_aceito:
