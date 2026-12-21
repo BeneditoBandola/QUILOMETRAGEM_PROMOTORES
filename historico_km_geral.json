@@ -3676,5 +3676,61 @@
             }
         ],
         "observacao_adriana": ""
+    },
+    "Pamela Camila de Almeida Alexandrino_S51": {
+        "id": 1797852455,
+        "semana_ref": "51",
+        "intervalo_datas": "14/12/2026 a 20/12/2026",
+        "promotor": "Pamela Camila de Almeida Alexandrino",
+        "status": "RASCUNHO",
+        "is_teste": false,
+        "km_total": 578.4000000000001,
+        "valor_km": 676.7280000000001,
+        "valor_extras": 0,
+        "valor_total": 676.7280000000001,
+        "gastos_extras": [],
+        "detalhes": [
+            {
+                "dia": "Segunda",
+                "data": "14/12",
+                "km": 33.4,
+                "sit": "Normal",
+                "km_ini": 0.0,
+                "km_fim": 33.4
+            },
+            {
+                "dia": "Terça",
+                "data": "15/12",
+                "km": 227.9,
+                "sit": "Normal",
+                "km_ini": 0.0,
+                "km_fim": 227.9
+            },
+            {
+                "dia": "Quarta",
+                "data": "16/12",
+                "km": 24.1,
+                "sit": "Normal",
+                "km_ini": 0.0,
+                "km_fim": 24.1
+            },
+            {
+                "dia": "Quinta",
+                "data": "17/12",
+                "km": 260.8,
+                "sit": "Normal",
+                "km_ini": 0.0,
+                "km_fim": 260.8
+            },
+            {
+                "dia": "Sexta",
+                "data": "18/12",
+                "km": 32.2,
+                "sit": "Normal",
+                "km_ini": 0.0,
+                "km_fim": 32.2
+            }
+        ],
+        "observacao_adriana": ""
     }
 }
