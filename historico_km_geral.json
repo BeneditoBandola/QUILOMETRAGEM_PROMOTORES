@@ -4013,5 +4013,40 @@
         "observacao_ultima_semana": "Última semana do ano — pagamento antecipado da quilometragem da semana passada e desta, por motivo das férias coletivas a partir de 23/12.",
         "correcao_semana_passada": false,
         "observacao_correcao_semana_passada": ""
+    },
+    "Saruete Valeska Stabile de Oliveira_S52": {
+        "id": 1797938377,
+        "semana_ref": "52",
+        "intervalo_datas": "21/12/2026 a 27/12/2026",
+        "promotor": "Saruete Valeska Stabile de Oliveira",
+        "status": "RASCUNHO",
+        "is_teste": false,
+        "km_total": 113.0,
+        "valor_km": 132.20999999999998,
+        "valor_extras": 0,
+        "valor_total": 132.20999999999998,
+        "gastos_extras": [],
+        "detalhes": [
+            {
+                "dia": "Segunda",
+                "data": "21/12",
+                "km": 53.0,
+                "sit": "Normal",
+                "km_ini": 0.0,
+                "km_fim": 53.0
+            },
+            {
+                "dia": "Terça",
+                "data": "22/12",
+                "km": 60.0,
+                "sit": "Normal",
+                "km_ini": 0.0,
+                "km_fim": 60.0
+            }
+        ],
+        "observacao_adriana": "",
+        "observacao_ultima_semana": "Última semana do ano — pagamento antecipado da quilometragem da semana passada e desta, por motivo das férias coletivas a partir de 23/12.",
+        "correcao_semana_passada": false,
+        "observacao_correcao_semana_passada": ""
     }
 }
