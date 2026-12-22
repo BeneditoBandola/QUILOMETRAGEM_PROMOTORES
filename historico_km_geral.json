@@ -4015,11 +4015,11 @@
         "observacao_correcao_semana_passada": ""
     },
     "Saruete Valeska Stabile de Oliveira_S52": {
-        "id": 1797938377,
+        "id": 1797938385,
         "semana_ref": "52",
         "intervalo_datas": "21/12/2026 a 27/12/2026",
         "promotor": "Saruete Valeska Stabile de Oliveira",
-        "status": "RASCUNHO",
+        "status": "FINALIZADO",
         "is_teste": false,
         "km_total": 113.0,
         "valor_km": 132.20999999999998,
