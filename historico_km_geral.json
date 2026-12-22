@@ -114,75 +114,69 @@
         ]
     },
     "Fernanda Dias Ferreira_S38": {
-        "id": 1789938203,
+        "id": 1797881548,
         "semana_ref": "38",
-        "intervalo_datas": "14/09 a 20/09",
+        "intervalo_datas": "14/09/2026 a 20/09/2026",
         "promotor": "Fernanda Dias Ferreira",
         "status": "RASCUNHO",
         "is_teste": false,
-        "km_total": 225.0,
-        "valor_km": 263.25,
-        "valor_extras": 0,
-        "valor_total": 263.25,
-        "gastos_extras": [],
+        "km_total": 51.0,
+        "valor_km": 59.669999999999995,
+        "valor_extras": 5.0,
+        "valor_total": 64.66999999999999,
+        "gastos_extras": [
+            {
+                "data": "15/12",
+                "desc": "impressao",
+                "valor": 5.0
+            }
+        ],
         "detalhes": [
             {
                 "dia": "Segunda",
                 "data": "14/09",
-                "km": 32.0,
-                "sit": "Normal",
-                "clientes": [],
-                "leitura": false,
-                "km_ini": 82231.0,
-                "km_fim": 82263.0
+                "km": 0.0,
+                "sit": "Atestado Médico",
+                "km_ini": 88.138,
+                "km_fim": 88.184
             },
             {
                 "dia": "Terça",
                 "data": "15/09",
-                "km": 52.0,
+                "km": 51.0,
                 "sit": "Normal",
-                "clientes": [],
-                "leitura": false,
-                "km_ini": 82263.0,
-                "km_fim": 82315.0
+                "km_ini": 88420.0,
+                "km_fim": 88471.0
             },
             {
                 "dia": "Quarta",
                 "data": "16/09",
-                "km": 66.0,
-                "sit": "Normal",
-                "clientes": [],
-                "leitura": false,
-                "km_ini": 82315.0,
-                "km_fim": 82381.0
+                "km": 0.0,
+                "sit": "Férias",
+                "km_ini": 88.24,
+                "km_fim": 88.291
             },
             {
                 "dia": "Quinta",
                 "data": "17/09",
-                "km": 24.0,
-                "sit": "Normal",
-                "clientes": [],
-                "leitura": false,
-                "km_ini": 82381.0,
-                "km_fim": 82405.0
+                "km": 0.0,
+                "sit": "Férias",
+                "km_ini": 88.291,
+                "km_fim": 88.36
             },
             {
                 "dia": "Sexta",
                 "data": "18/09",
-                "km": 51.0,
-                "sit": "Normal",
-                "clientes": [],
-                "leitura": false,
-                "km_ini": 82405.0,
-                "km_fim": 82456.0
+                "km": 0.0,
+                "sit": "Férias",
+                "km_ini": 88.36,
+                "km_fim": 88.409
             },
             {
                 "dia": "Sábado",
                 "data": "19/09",
                 "km": 0.0,
-                "sit": "Folga",
-                "clientes": [],
-                "leitura": false,
+                "sit": "Normal",
                 "km_ini": 0.0,
                 "km_fim": 0.0
             },
@@ -190,13 +184,15 @@
                 "dia": "Domingo",
                 "data": "20/09",
                 "km": 0.0,
-                "sit": "Folga",
-                "clientes": [],
-                "leitura": false,
+                "sit": "Normal",
                 "km_ini": 0.0,
                 "km_fim": 0.0
             }
-        ]
+        ],
+        "observacao_adriana": "",
+        "observacao_ultima_semana": "",
+        "correcao_semana_passada": false,
+        "observacao_correcao_semana_passada": ""
     },
     "Saruete Valeska Stabile de Oliveira_S39": {
         "id": 1790367805,
@@ -3813,71 +3809,6 @@
         "observacao_ultima_semana": "",
         "correcao_semana_passada": true,
         "observacao_correcao_semana_passada": "Correção de quilometragem da semana passada."
-    },
-    "Fernanda Dias Ferreira_S52": {
-        "id": 1797881548,
-        "semana_ref": "52",
-        "intervalo_datas": "21/12/2026 a 27/12/2026",
-        "promotor": "Fernanda Dias Ferreira",
-        "status": "RASCUNHO",
-        "is_teste": false,
-        "km_total": 51.0,
-        "valor_km": 59.669999999999995,
-        "valor_extras": 5.0,
-        "valor_total": 64.66999999999999,
-        "gastos_extras": [
-            {
-                "data": "15/12",
-                "desc": "impressao",
-                "valor": 5.0
-            }
-        ],
-        "detalhes": [
-            {
-                "dia": "Segunda",
-                "data": "21/12",
-                "km": 0.0,
-                "sit": "Atestado Médico",
-                "km_ini": 88.138,
-                "km_fim": 88.184
-            },
-            {
-                "dia": "Terça",
-                "data": "22/12",
-                "km": 51.0,
-                "sit": "Normal",
-                "km_ini": 88420.0,
-                "km_fim": 88471.0
-            },
-            {
-                "dia": "Quarta",
-                "data": "23/12",
-                "km": 0.0,
-                "sit": "Férias",
-                "km_ini": 88.24,
-                "km_fim": 88.291
-            },
-            {
-                "dia": "Quinta",
-                "data": "24/12",
-                "km": 0.0,
-                "sit": "Férias",
-                "km_ini": 88.291,
-                "km_fim": 88.36
-            },
-            {
-                "dia": "Sexta",
-                "data": "25/12",
-                "km": 0.0,
-                "sit": "Férias",
-                "km_ini": 88.36,
-                "km_fim": 88.409
-            }
-        ],
-        "observacao_adriana": "",
-        "observacao_ultima_semana": "",
-        "correcao_semana_passada": false,
-        "observacao_correcao_semana_passada": ""
     },
     "Fernanda Dias Ferreira_S51": {
         "id": 1797882733,
