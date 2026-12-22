@@ -3979,5 +3979,40 @@
         "observacao_ultima_semana": "Última semana do ano — pagamento antecipado da quilometragem da semana passada e desta, por motivo das férias coletivas a partir de 23/12.",
         "correcao_semana_passada": false,
         "observacao_correcao_semana_passada": ""
+    },
+    "Fernanda Dias Ferreira_S52": {
+        "id": 1797939182,
+        "semana_ref": "52",
+        "intervalo_datas": "21/12/2026 a 27/12/2026",
+        "promotor": "Fernanda Dias Ferreira",
+        "status": "FINALIZADO",
+        "is_teste": false,
+        "km_total": 38.0,
+        "valor_km": 44.459999999999994,
+        "valor_extras": 0,
+        "valor_total": 44.459999999999994,
+        "gastos_extras": [],
+        "detalhes": [
+            {
+                "dia": "Segunda",
+                "data": "21/12",
+                "km": 0.0,
+                "sit": "Normal",
+                "km_ini": 0.0,
+                "km_fim": 0.0
+            },
+            {
+                "dia": "Terça",
+                "data": "22/12",
+                "km": 38.0,
+                "sit": "Normal",
+                "km_ini": 0.0,
+                "km_fim": 38.0
+            }
+        ],
+        "observacao_adriana": "",
+        "observacao_ultima_semana": "Última semana do ano — pagamento antecipado da quilometragem da semana passada e desta, por motivo das férias coletivas a partir de 23/12.",
+        "correcao_semana_passada": false,
+        "observacao_correcao_semana_passada": ""
     }
 }
