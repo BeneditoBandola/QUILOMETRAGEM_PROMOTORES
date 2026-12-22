@@ -19,7 +19,7 @@ try:
     from zoneinfo import ZoneInfo
 except Exception:
     ZoneInfo = None
-from reportlab.lib.pagesizes import A4
+from reportlab.lib.pagesizes import A4, landscape
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, HRFlowable, Image, PageBreak
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib import colors
@@ -267,7 +267,7 @@ def adicionar_rodape(canvas, doc):
     canvas.setFont('Helvetica', 8)
     canvas.setFillColor(colors.HexColor('#666666'))
     texto_rodape = "Desenvolvido por Benedito Bandola"
-    canvas.drawRightString(A4[0] - 30, 15, texto_rodape)
+    canvas.drawRightString(doc.pagesize[0] - 30, 15, texto_rodape)
     canvas.restoreState()
 
 # ==============================================================================
@@ -307,11 +307,11 @@ def gerar_pdf_resumo_financeiro(promotor_nome, semana_num, payload_dados, caminh
         try:
             logo = Image(NOME_LOGOTIPO, width=110, height=45, preserveAspectRatio=True)
             logo.hAlign = 'LEFT'
-            t_cabecalho = Table([[logo, col_dir_elementos]], colWidths=[120, 414])
+            t_cabecalho = Table([[logo, col_dir_elementos]], colWidths=[140, 642])
         except Exception:
-            t_cabecalho = Table([["", col_dir_elementos]], colWidths=[120, 414])
+            t_cabecalho = Table([["", col_dir_elementos]], colWidths=[140, 642])
     else:
-        t_cabecalho = Table([["", col_dir_elementos]], colWidths=[120, 414])
+        t_cabecalho = Table([["", col_dir_elementos]], colWidths=[140, 642])
 
     t_cabecalho.setStyle(TableStyle([
         ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
@@ -585,8 +585,7 @@ TEXTO_FERIAS_51_52 = (
     "Por motivo das férias coletivas a partir de 23/12/2026, o pagamento da "
     "quilometragem das semanas 51 e 52 foi antecipado e reunido neste único "
     "relatório. A semana 52 contempla somente segunda-feira (21/12/2026) e "
-    "terça-feira (22/12/2026), sendo que a quilometragem de terça-feira pode "
-    "ter sido estimada pelo promotor, conforme combinado antes do início das férias."
+    "terça-feira (22/12/2026)."
 )
 
 def _totais_registro_km(dados):
@@ -675,17 +674,18 @@ def montar_registro_editado_admin(promotor_nome, semana_num, detalhes_dias, gast
     }
 
 def gerar_pdf_relatorio_adriana_51_52(consolidado, destino, promotor_individual=None):
-    """PDF único semanas 51+52 para a Adriana. destino: caminho ou BytesIO."""
-    doc = SimpleDocTemplate(destino, pagesize=A4, rightMargin=30, leftMargin=30, topMargin=30, bottomMargin=30)
-    estilo_titulo = ParagraphStyle('TA', fontName='Helvetica-Bold', fontSize=14, textColor=colors.HexColor('#0B2545'))
-    estilo_sub = ParagraphStyle('SA', fontName='Helvetica-Bold', fontSize=10, textColor=colors.HexColor('#333333'))
-    estilo_txt = ParagraphStyle('TXA', fontName='Helvetica', fontSize=9, leading=13, textColor=colors.HexColor('#222222'))
-    estilo_th = ParagraphStyle('THA', fontName='Helvetica-Bold', fontSize=8.5, textColor=colors.white, alignment=1)
-    estilo_td = ParagraphStyle('TDA', fontName='Helvetica', fontSize=8.5, textColor=colors.HexColor('#222222'), alignment=1)
+    """PDF semanas 51+52 para a Adriana, em A4 paisagem para caber tudo sem
+    abreviar nem apertar. destino: caminho ou BytesIO."""
+    doc = SimpleDocTemplate(destino, pagesize=landscape(A4), rightMargin=30, leftMargin=30, topMargin=32, bottomMargin=32)
+    estilo_titulo = ParagraphStyle('TA', fontName='Helvetica-Bold', fontSize=16, leading=19, textColor=colors.HexColor('#0B2545'))
+    estilo_sub = ParagraphStyle('SA', fontName='Helvetica-Bold', fontSize=11, leading=14, textColor=colors.HexColor('#333333'))
+    estilo_txt = ParagraphStyle('TXA', fontName='Helvetica', fontSize=10, leading=15, textColor=colors.HexColor('#222222'))
+    estilo_th = ParagraphStyle('THA', fontName='Helvetica-Bold', fontSize=9, leading=12, textColor=colors.white, alignment=1)
+    estilo_td = ParagraphStyle('TDA', fontName='Helvetica', fontSize=9.5, leading=12.5, textColor=colors.HexColor('#222222'), alignment=1)
     estilo_td_l = ParagraphStyle('TDLA', parent=estilo_td, alignment=0)
-    estilo_tot = ParagraphStyle('TOTA', fontName='Helvetica-Bold', fontSize=8.5, textColor=colors.HexColor('#134074'), alignment=1)
+    estilo_tot = ParagraphStyle('TOTA', fontName='Helvetica-Bold', fontSize=9.5, leading=12.5, textColor=colors.HexColor('#134074'), alignment=1)
     estilo_tot_l = ParagraphStyle('TOTLA', parent=estilo_tot, alignment=0)
-    estilo_secao = ParagraphStyle('SECA', fontName='Helvetica-Bold', fontSize=11, textColor=colors.HexColor('#134074'))
+    estilo_secao = ParagraphStyle('SECA', fontName='Helvetica-Bold', fontSize=12.5, leading=15, textColor=colors.HexColor('#134074'))
     elementos = []
 
     titulo_relatorio = ("RELATÓRIO INDIVIDUAL — SEMANAS 51 E 52 DE 2026" if promotor_individual
@@ -698,22 +698,24 @@ def gerar_pdf_relatorio_adriana_51_52(consolidado, destino, promotor_individual=
         Spacer(1, 3),
         Paragraph(titulo_relatorio, estilo_sub),
         Spacer(1, 3),
-        Paragraph(subtitulo_relatorio, ParagraphStyle('PA', fontName='Helvetica', fontSize=8.5, textColor=colors.HexColor('#444444'))),
+        Paragraph(subtitulo_relatorio, ParagraphStyle('PA', fontName='Helvetica', fontSize=9.5, leading=12.5, textColor=colors.HexColor('#444444'))),
     ]
     if os.path.exists(NOME_LOGOTIPO):
         try:
             logo = Image(NOME_LOGOTIPO, width=110, height=45, preserveAspectRatio=True)
             logo.hAlign = 'LEFT'
-            t_cab = Table([[logo, col_dir]], colWidths=[120, 414])
+            t_cab = Table([[logo, col_dir]], colWidths=[140, 642])
         except Exception:
-            t_cab = Table([["", col_dir]], colWidths=[120, 414])
+            t_cab = Table([["", col_dir]], colWidths=[140, 642])
     else:
-        t_cab = Table([["", col_dir]], colWidths=[120, 414])
+        t_cab = Table([["", col_dir]], colWidths=[140, 642])
     t_cab.setStyle(TableStyle([('VALIGN', (0,0), (-1,-1), 'MIDDLE'), ('BOTTOMPADDING', (0,0), (-1,-1), 0), ('TOPPADDING', (0,0), (-1,-1), 0)]))
     elementos.append(t_cab)
     elementos.append(Spacer(1, 8))
     elementos.append(HRFlowable(width="100%", thickness=1.5, color=colors.HexColor('#134074'), spaceAfter=10))
-    elementos.append(Paragraph(TEXTO_FERIAS_51_52, estilo_txt))
+    texto_ferias_pdf = (TEXTO_FERIAS_51_52.replace("neste único relatório", "neste relatório")
+                        if promotor_individual else TEXTO_FERIAS_51_52)
+    elementos.append(Paragraph(texto_ferias_pdf, estilo_txt))
     elementos.append(Spacer(1, 12))
     elementos.append(Paragraph("RESUMO DO PROMOTOR" if promotor_individual else "RESUMO GERAL POR PROMOTOR", estilo_secao))
     elementos.append(Spacer(1, 5))
@@ -723,7 +725,7 @@ def gerar_pdf_relatorio_adriana_51_52(consolidado, destino, promotor_individual=
             return "Não lançado"
         return str(dados.get("status", "RASCUNHO")).title()
 
-    linhas = [[Paragraph(c, estilo_th) for c in ["PROMOTOR", "KM SEM. 51", "KM SEM. 52", "TOTAL KM", "EXTRAS", "TOTAL A PAGAR", "SITUAÇÃO"]]]
+    linhas = [[Paragraph(c, estilo_th) for c in ["PROMOTOR", "KM SEMANA 51", "KM SEMANA 52", "TOTAL DE KM", "DESPESAS EXTRAS", "TOTAL A PAGAR", "SITUAÇÃO"]]]
     soma_km = soma_extras = soma_total = 0.0
     for item in consolidado:
         soma_km += item["km_total"]; soma_extras += item["extras_total"]; soma_total += item["valor_total"]
@@ -734,7 +736,7 @@ def gerar_pdf_relatorio_adriana_51_52(consolidado, destino, promotor_individual=
             Paragraph(float_para_str_br(item["km_total"]), estilo_td),
             Paragraph(f"R$ {float_para_str_br(item['extras_total'])}", estilo_td),
             Paragraph(f"R$ {float_para_str_br(item['valor_total'])}", estilo_td),
-            Paragraph(f"51: {status_semana(item['semanas']['51'])}<br/>52: {status_semana(item['semanas']['52'])}", estilo_td),
+            Paragraph(f"Semana 51: {status_semana(item['semanas']['51'])}<br/>Semana 52: {status_semana(item['semanas']['52'])}", estilo_td_l),
         ])
     linhas.append([
         Paragraph("<b>TOTAL</b>" if promotor_individual else "<b>TOTAL GERAL</b>", estilo_tot_l), Paragraph("-", estilo_tot), Paragraph("-", estilo_tot),
@@ -742,21 +744,22 @@ def gerar_pdf_relatorio_adriana_51_52(consolidado, destino, promotor_individual=
         Paragraph(f"<b>R$ {float_para_str_br(soma_extras)}</b>", estilo_tot),
         Paragraph(f"<b>R$ {float_para_str_br(soma_total)}</b>", estilo_tot), Paragraph("-", estilo_tot),
     ])
-    t_resumo = Table(linhas, colWidths=[150, 58, 58, 62, 62, 72, 72], repeatRows=1)
+    t_resumo = Table(linhas, colWidths=[185, 88, 88, 85, 112, 94, 130], repeatRows=1)
     t_resumo.setStyle(TableStyle([
         ('BACKGROUND', (0,0), (-1,0), colors.HexColor('#134074')),
         ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
         ('GRID', (0,0), (-1,-1), 0.5, colors.HexColor('#CCCCCC')),
         ('BACKGROUND', (0,1), (-1,-2), colors.HexColor('#FAFAFA')),
         ('BACKGROUND', (0,-1), (-1,-1), colors.HexColor('#EAEAEA')),
-        ('TOPPADDING', (0,0), (-1,-1), 4), ('BOTTOMPADDING', (0,0), (-1,-1), 4),
+        ('TOPPADDING', (0,0), (-1,-1), 6), ('BOTTOMPADDING', (0,0), (-1,-1), 6),
+        ('LEFTPADDING', (0,0), (-1,-1), 8), ('RIGHTPADDING', (0,0), (-1,-1), 8),
     ]))
     elementos.append(t_resumo)
     elementos.append(Spacer(1, 10))
     rotulo_total_pdf = (f"VALOR TOTAL A PAGAR — {promotor_individual.upper()} (SEMANAS 51 + 52)"
                         if promotor_individual else "VALOR TOTAL GERAL A PAGAR (SEMANAS 51 + 52)")
     elementos.append(Paragraph(f"{rotulo_total_pdf}: R$ {float_para_str_br(soma_total)}",
-                               ParagraphStyle('VTGA', fontName='Helvetica-Bold', fontSize=11, textColor=colors.HexColor('#134074'), alignment=2)))
+                               ParagraphStyle('VTGA', fontName='Helvetica-Bold', fontSize=12.5, textColor=colors.HexColor('#134074'), alignment=2)))
 
     for item in consolidado:
         elementos.append(PageBreak())
@@ -770,10 +773,10 @@ def gerar_pdf_relatorio_adriana_51_52(consolidado, destino, promotor_individual=
             elementos.append(Paragraph(titulo_sem, estilo_sub))
             elementos.append(Spacer(1, 4))
             if not dados:
-                elementos.append(Paragraph("Sem lançamento registrado nesta semana (pendente).", ParagraphStyle('PEND', fontName='Helvetica-Oblique', fontSize=8.5, textColor=colors.HexColor('#AA3333'))))
+                elementos.append(Paragraph("Sem lançamento registrado nesta semana (pendente).", ParagraphStyle('PEND', fontName='Helvetica-Oblique', fontSize=9.5, textColor=colors.HexColor('#AA3333'))))
                 elementos.append(Spacer(1, 10))
                 continue
-            tabela = [[Paragraph(c, estilo_th) for c in ["DATA", "SITUAÇÃO", "KM RODADO", "REEMBOLSO"]]]
+            tabela = [[Paragraph(c, estilo_th) for c in ["DATA", "SITUAÇÃO", "QUILOMETRAGEM RODADA", "VALOR DO REEMBOLSO"]]]
             for d in dados.get("detalhes", []):
                 km_d = float(d.get("km", 0.0) or 0.0)
                 tabela.append([
@@ -783,49 +786,51 @@ def gerar_pdf_relatorio_adriana_51_52(consolidado, destino, promotor_individual=
                     Paragraph(f"R$ {float_para_str_br(km_d * VALOR_KM_TAXA)}", estilo_td),
                 ])
             tabela.append([
-                Paragraph("<b>SUBTOTAL SEMANA</b>", estilo_tot), Paragraph("-", estilo_tot),
+                Paragraph("<b>SUBTOTAL DA SEMANA</b>", estilo_tot), Paragraph("-", estilo_tot),
                 Paragraph(f"<b>{float_para_str_br(tot['km'])} km</b>", estilo_tot),
                 Paragraph(f"<b>R$ {float_para_str_br(tot['valor_km'])}</b>", estilo_tot),
             ])
-            tt = Table(tabela, colWidths=[100, 150, 110, 143], repeatRows=1)
+            tt = Table(tabela, colWidths=[140, 220, 200, 222], repeatRows=1)
             tt.setStyle(TableStyle([
                 ('BACKGROUND', (0,0), (-1,0), colors.HexColor('#134074')),
                 ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
                 ('GRID', (0,0), (-1,-1), 0.5, colors.HexColor('#CCCCCC')),
                 ('BACKGROUND', (0,1), (-1,-2), colors.HexColor('#FAFAFA')),
                 ('BACKGROUND', (0,-1), (-1,-1), colors.HexColor('#EAEAEA')),
-                ('TOPPADDING', (0,0), (-1,-1), 4), ('BOTTOMPADDING', (0,0), (-1,-1), 4),
+                ('TOPPADDING', (0,0), (-1,-1), 6), ('BOTTOMPADDING', (0,0), (-1,-1), 6),
+        ('LEFTPADDING', (0,0), (-1,-1), 8), ('RIGHTPADDING', (0,0), (-1,-1), 8),
             ]))
             elementos.append(tt)
             gastos = dados.get("gastos_extras", [])
             elementos.append(Spacer(1, 6))
             if gastos:
-                tg_linhas = [[Paragraph(c, estilo_th) for c in ["DATA", "DESPESA EXTRA", "VALOR"]]]
+                tg_linhas = [[Paragraph(c, estilo_th) for c in ["DATA", "DESCRIÇÃO DA DESPESA EXTRA", "VALOR"]]]
                 for g in gastos:
                     tg_linhas.append([
                         Paragraph(str(g.get("data", "")), estilo_td),
                         Paragraph(str(g.get("desc", "")), estilo_td_l),
                         Paragraph(f"R$ {float_para_str_br(float(g.get('valor', 0.0) or 0.0))}", estilo_td),
                     ])
-                tg_linhas.append([Paragraph("<b>TOTAL EXTRAS</b>", estilo_tot), Paragraph("-", estilo_tot),
+                tg_linhas.append([Paragraph("<b>TOTAL DE DESPESAS EXTRAS</b>", estilo_tot), Paragraph("-", estilo_tot),
                                   Paragraph(f"<b>R$ {float_para_str_br(tot['extras'])}</b>", estilo_tot)])
-                tg = Table(tg_linhas, colWidths=[100, 250, 153], repeatRows=1)
+                tg = Table(tg_linhas, colWidths=[140, 420, 222], repeatRows=1)
                 tg.setStyle(TableStyle([
                     ('BACKGROUND', (0,0), (-1,0), colors.HexColor('#134074')),
                     ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
                     ('GRID', (0,0), (-1,-1), 0.5, colors.HexColor('#CCCCCC')),
                     ('BACKGROUND', (0,-1), (-1,-1), colors.HexColor('#EAEAEA')),
-                    ('TOPPADDING', (0,0), (-1,-1), 4), ('BOTTOMPADDING', (0,0), (-1,-1), 4),
+                    ('TOPPADDING', (0,0), (-1,-1), 6), ('BOTTOMPADDING', (0,0), (-1,-1), 6),
+        ('LEFTPADDING', (0,0), (-1,-1), 8), ('RIGHTPADDING', (0,0), (-1,-1), 8),
                 ]))
                 elementos.append(tg)
             else:
-                elementos.append(Paragraph("Nenhuma despesa extra nesta semana.", ParagraphStyle('NDEA', fontName='Helvetica-Oblique', fontSize=8.5, textColor=colors.HexColor('#666666'))))
+                elementos.append(Paragraph("Nenhuma despesa extra nesta semana.", ParagraphStyle('NDEA', fontName='Helvetica-Oblique', fontSize=9.5, textColor=colors.HexColor('#666666'))))
             elementos.append(Spacer(1, 6))
-            elementos.append(Paragraph(f"Subtotal semana {num} (KM + extras): <b>R$ {float_para_str_br(tot['total'])}</b>", estilo_txt))
+            elementos.append(Paragraph(f"Subtotal da semana {num} (quilometragem + despesas extras): <b>R$ {float_para_str_br(tot['total'])}</b>", estilo_txt))
             elementos.append(Spacer(1, 12))
         elementos.append(HRFlowable(width="100%", thickness=1, color=colors.HexColor('#134074'), spaceAfter=8))
         elementos.append(Paragraph(f"TOTAL DO PROMOTOR (SEMANAS 51 + 52): R$ {float_para_str_br(item['valor_total'])}",
-                                   ParagraphStyle('VTPA', fontName='Helvetica-Bold', fontSize=11, textColor=colors.HexColor('#134074'), alignment=2)))
+                                   ParagraphStyle('VTPA', fontName='Helvetica-Bold', fontSize=12.5, textColor=colors.HexColor('#134074'), alignment=2)))
     doc.build(elementos, onFirstPage=adicionar_rodape, onLaterPages=adicionar_rodape)
 
 def enviar_email_relatorio_adriana_51_52(pdf_bytes, consolidado, promotor_individual=None):
@@ -857,7 +862,7 @@ def enviar_email_relatorio_adriana_51_52(pdf_bytes, consolidado, promotor_indivi
     <html><body style="font-family: Arial, sans-serif; color: #333;">
       <h2 style="color: #134074;">Minassal — Relatório de KM Semanas 51 e 52</h2>
       {intro_email}
-      <p>{TEXTO_FERIAS_51_52}</p>
+      <p>{TEXTO_FERIAS_51_52.replace('neste único relatório', 'neste relatório') if promotor_individual else TEXTO_FERIAS_51_52}</p>
       {bloco_pend}
       <p><b>{rotulo_total_email}: R$ {float_para_str_br(total_geral)}</b></p>
       <p style="font-size: 11px; color: #777; margin-top: 20px;">E-mail enviado pelo sistema de Controle de KM da Minassal.</p>
@@ -1126,7 +1131,7 @@ if is_admin_benedito:
 
 
     with st.expander("📊 RELATÓRIO PARA ADRIANA — SEMANAS 51 E 52 (FÉRIAS COLETIVAS)", expanded=False):
-        st.caption("Junta as semanas 51 e 52 de todos os promotores ativos num PDF único para a Adriana, explicando as férias coletivas a partir de 23/12/2026 e o pagamento antecipado das duas semanas (semana 52 só segunda 21/12 e terça 22/12, terça pode ser estimada). Confira o resumo e as pendências antes de baixar ou enviar.")
+        st.caption("Junta as semanas 51 e 52 de todos os promotores ativos num PDF único para a Adriana, explicando as férias coletivas a partir de 23/12/2026 e o pagamento antecipado das duas semanas (semana 52 só segunda 21/12 e terça 22/12). Confira o resumo e as pendências antes de baixar ou enviar.")
         consolidado_51_52 = consolidar_semanas_51_52(HISTORICO_GERAL, PROMOTORES_ATIVOS)
         linhas_resumo_51_52 = []
         pendencias_51_52 = []
