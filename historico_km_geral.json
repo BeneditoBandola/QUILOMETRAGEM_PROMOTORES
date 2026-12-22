@@ -3939,11 +3939,11 @@
         "observacao_correcao_semana_passada": ""
     },
     "Pamela Camila de Almeida Alexandrino_S52": {
-        "id": 1797936995,
+        "id": 1797937804,
         "semana_ref": "52",
         "intervalo_datas": "21/12/2026 a 27/12/2026",
         "promotor": "Pamela Camila de Almeida Alexandrino",
-        "status": "RASCUNHO",
+        "status": "FINALIZADO",
         "is_teste": false,
         "km_total": 111.3,
         "valor_km": 130.22099999999998,
@@ -3972,34 +3972,10 @@
                 "sit": "Normal",
                 "km_ini": 0.0,
                 "km_fim": 30.0
-            },
-            {
-                "dia": "Quarta",
-                "data": "23/12",
-                "km": 0.0,
-                "sit": "Férias",
-                "km_ini": 0.0,
-                "km_fim": 0.0
-            },
-            {
-                "dia": "Quinta",
-                "data": "24/12",
-                "km": 0.0,
-                "sit": "Férias",
-                "km_ini": 0.0,
-                "km_fim": 0.0
-            },
-            {
-                "dia": "Sexta",
-                "data": "25/12",
-                "km": 0.0,
-                "sit": "Férias",
-                "km_ini": 0.0,
-                "km_fim": 0.0
             }
         ],
         "observacao_adriana": "",
-        "observacao_ultima_semana": "",
+        "observacao_ultima_semana": "Última semana do ano — pagamento antecipado da quilometragem da semana passada e desta, por motivo das férias coletivas a partir de 23/12.",
         "correcao_semana_passada": false,
         "observacao_correcao_semana_passada": ""
     }
