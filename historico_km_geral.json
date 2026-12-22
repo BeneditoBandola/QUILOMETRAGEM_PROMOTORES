@@ -3980,11 +3980,11 @@
         "observacao_correcao_semana_passada": ""
     },
     "Carolina Rodrigues Bruno_S52": {
-        "id": 1797938164,
+        "id": 1797938194,
         "semana_ref": "52",
         "intervalo_datas": "21/12/2026 a 27/12/2026",
         "promotor": "Carolina Rodrigues Bruno",
-        "status": "RASCUNHO",
+        "status": "FINALIZADO",
         "is_teste": false,
         "km_total": 53.0,
         "valor_km": 62.01,
