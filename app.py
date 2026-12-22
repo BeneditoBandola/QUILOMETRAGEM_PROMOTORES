@@ -20,7 +20,7 @@ try:
 except Exception:
     ZoneInfo = None
 from reportlab.lib.pagesizes import A4
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, HRFlowable, Image
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, HRFlowable, Image, PageBreak
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib import colors
 
@@ -577,6 +577,260 @@ def enviar_email_aviso_auditoria(assunto_acao, mensagem_detalhe):
     except Exception:
         pass
 
+
+# ==============================================================================
+# RELATÓRIO CONSOLIDADO PARA ADRIANA — SEMANAS 51 E 52 (FÉRIAS COLETIVAS)
+# ==============================================================================
+TEXTO_FERIAS_51_52 = (
+    "Por motivo das férias coletivas a partir de 23/12/2026, o pagamento da "
+    "quilometragem das semanas 51 e 52 foi antecipado e reunido neste único "
+    "relatório. A semana 52 contempla somente segunda-feira (21/12/2026) e "
+    "terça-feira (22/12/2026), sendo que a quilometragem de terça-feira pode "
+    "ter sido estimada pelo promotor, conforme combinado antes do início das férias."
+)
+
+def _totais_registro_km(dados):
+    """Totais de um registro semanal, com fallback para a soma dos detalhes."""
+    if not dados:
+        return {"km": 0.0, "valor_km": 0.0, "extras": 0.0, "total": 0.0}
+    km = dados.get("km_total")
+    if km is None:
+        km = sum(float(d.get("km", 0.0) or 0.0) for d in dados.get("detalhes", []))
+    extras = dados.get("valor_extras")
+    if extras is None:
+        extras = sum(float(g.get("valor", 0.0) or 0.0) for g in dados.get("gastos_extras", []))
+    valor_km = dados.get("valor_km")
+    if valor_km is None:
+        valor_km = float(km) * VALOR_KM_TAXA
+    total = dados.get("valor_total")
+    if total is None:
+        total = float(valor_km) + float(extras)
+    return {"km": float(km), "valor_km": float(valor_km), "extras": float(extras), "total": float(total)}
+
+def consolidar_semanas_51_52(historico, promotores):
+    """Junta, por promotor, os registros das semanas 51 e 52.
+
+    Semana sem lançamento entra como None (pendente), sem inventar valores.
+    """
+    consolidado = []
+    for nome in promotores:
+        semanas = {}
+        for num in ("51", "52"):
+            dados = None
+            for registro in (historico or {}).values():
+                if registro.get("promotor") == nome and str(registro.get("semana_ref")) == num:
+                    dados = registro
+                    break
+            semanas[num] = dados
+        t51 = _totais_registro_km(semanas["51"])
+        t52 = _totais_registro_km(semanas["52"])
+        consolidado.append({
+            "promotor": nome,
+            "semanas": semanas,
+            "totais": {"51": t51, "52": t52},
+            "km_total": t51["km"] + t52["km"],
+            "extras_total": t51["extras"] + t52["extras"],
+            "valor_total": t51["total"] + t52["total"],
+        })
+    return consolidado
+
+def gerar_pdf_relatorio_adriana_51_52(consolidado, destino):
+    """PDF único semanas 51+52 para a Adriana. destino: caminho ou BytesIO."""
+    doc = SimpleDocTemplate(destino, pagesize=A4, rightMargin=30, leftMargin=30, topMargin=30, bottomMargin=30)
+    estilo_titulo = ParagraphStyle('TA', fontName='Helvetica-Bold', fontSize=14, textColor=colors.HexColor('#0B2545'))
+    estilo_sub = ParagraphStyle('SA', fontName='Helvetica-Bold', fontSize=10, textColor=colors.HexColor('#333333'))
+    estilo_txt = ParagraphStyle('TXA', fontName='Helvetica', fontSize=9, leading=13, textColor=colors.HexColor('#222222'))
+    estilo_th = ParagraphStyle('THA', fontName='Helvetica-Bold', fontSize=8.5, textColor=colors.white, alignment=1)
+    estilo_td = ParagraphStyle('TDA', fontName='Helvetica', fontSize=8.5, textColor=colors.HexColor('#222222'), alignment=1)
+    estilo_td_l = ParagraphStyle('TDLA', parent=estilo_td, alignment=0)
+    estilo_tot = ParagraphStyle('TOTA', fontName='Helvetica-Bold', fontSize=8.5, textColor=colors.HexColor('#134074'), alignment=1)
+    estilo_tot_l = ParagraphStyle('TOTLA', parent=estilo_tot, alignment=0)
+    estilo_secao = ParagraphStyle('SECA', fontName='Helvetica-Bold', fontSize=11, textColor=colors.HexColor('#134074'))
+    elementos = []
+
+    col_dir = [
+        Paragraph("<b>MINASSAL CONTROLE DE REEMBOLSO</b>", estilo_titulo),
+        Spacer(1, 3),
+        Paragraph("RELATÓRIO CONSOLIDADO — SEMANAS 51 E 52 DE 2026", estilo_sub),
+        Spacer(1, 3),
+        Paragraph("Para: Adriana — pagamento antecipado por motivo das férias coletivas", ParagraphStyle('PA', fontName='Helvetica', fontSize=8.5, textColor=colors.HexColor('#444444'))),
+    ]
+    if os.path.exists(NOME_LOGOTIPO):
+        try:
+            logo = Image(NOME_LOGOTIPO, width=110, height=45, preserveAspectRatio=True)
+            logo.hAlign = 'LEFT'
+            t_cab = Table([[logo, col_dir]], colWidths=[120, 414])
+        except Exception:
+            t_cab = Table([["", col_dir]], colWidths=[120, 414])
+    else:
+        t_cab = Table([["", col_dir]], colWidths=[120, 414])
+    t_cab.setStyle(TableStyle([('VALIGN', (0,0), (-1,-1), 'MIDDLE'), ('BOTTOMPADDING', (0,0), (-1,-1), 0), ('TOPPADDING', (0,0), (-1,-1), 0)]))
+    elementos.append(t_cab)
+    elementos.append(Spacer(1, 8))
+    elementos.append(HRFlowable(width="100%", thickness=1.5, color=colors.HexColor('#134074'), spaceAfter=10))
+    elementos.append(Paragraph(TEXTO_FERIAS_51_52, estilo_txt))
+    elementos.append(Spacer(1, 12))
+    elementos.append(Paragraph("RESUMO GERAL POR PROMOTOR", estilo_secao))
+    elementos.append(Spacer(1, 5))
+
+    def status_semana(dados):
+        if not dados:
+            return "Não lançado"
+        return str(dados.get("status", "RASCUNHO")).title()
+
+    linhas = [[Paragraph(c, estilo_th) for c in ["PROMOTOR", "KM SEM. 51", "KM SEM. 52", "TOTAL KM", "EXTRAS", "TOTAL A PAGAR", "SITUAÇÃO"]]]
+    soma_km = soma_extras = soma_total = 0.0
+    for item in consolidado:
+        soma_km += item["km_total"]; soma_extras += item["extras_total"]; soma_total += item["valor_total"]
+        linhas.append([
+            Paragraph(item["promotor"], estilo_td_l),
+            Paragraph(float_para_str_br(item["totais"]["51"]["km"]) if item["semanas"]["51"] else "—", estilo_td),
+            Paragraph(float_para_str_br(item["totais"]["52"]["km"]) if item["semanas"]["52"] else "—", estilo_td),
+            Paragraph(float_para_str_br(item["km_total"]), estilo_td),
+            Paragraph(f"R$ {float_para_str_br(item['extras_total'])}", estilo_td),
+            Paragraph(f"R$ {float_para_str_br(item['valor_total'])}", estilo_td),
+            Paragraph(f"51: {status_semana(item['semanas']['51'])}<br/>52: {status_semana(item['semanas']['52'])}", estilo_td),
+        ])
+    linhas.append([
+        Paragraph("<b>TOTAL GERAL</b>", estilo_tot_l), Paragraph("-", estilo_tot), Paragraph("-", estilo_tot),
+        Paragraph(f"<b>{float_para_str_br(soma_km)} km</b>", estilo_tot),
+        Paragraph(f"<b>R$ {float_para_str_br(soma_extras)}</b>", estilo_tot),
+        Paragraph(f"<b>R$ {float_para_str_br(soma_total)}</b>", estilo_tot), Paragraph("-", estilo_tot),
+    ])
+    t_resumo = Table(linhas, colWidths=[150, 58, 58, 62, 62, 72, 72], repeatRows=1)
+    t_resumo.setStyle(TableStyle([
+        ('BACKGROUND', (0,0), (-1,0), colors.HexColor('#134074')),
+        ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
+        ('GRID', (0,0), (-1,-1), 0.5, colors.HexColor('#CCCCCC')),
+        ('BACKGROUND', (0,1), (-1,-2), colors.HexColor('#FAFAFA')),
+        ('BACKGROUND', (0,-1), (-1,-1), colors.HexColor('#EAEAEA')),
+        ('TOPPADDING', (0,0), (-1,-1), 4), ('BOTTOMPADDING', (0,0), (-1,-1), 4),
+    ]))
+    elementos.append(t_resumo)
+    elementos.append(Spacer(1, 10))
+    elementos.append(Paragraph(f"VALOR TOTAL GERAL A PAGAR (SEMANAS 51 + 52): R$ {float_para_str_br(soma_total)}",
+                               ParagraphStyle('VTGA', fontName='Helvetica-Bold', fontSize=11, textColor=colors.HexColor('#134074'), alignment=2)))
+
+    for item in consolidado:
+        elementos.append(PageBreak())
+        elementos.append(Paragraph(item["promotor"].upper(), estilo_secao))
+        elementos.append(Spacer(1, 4))
+        for num in ("51", "52"):
+            dados = item["semanas"][num]
+            tot = item["totais"][num]
+            intervalo = (dados or {}).get("intervalo_datas", "")
+            titulo_sem = f"Semana {num}" + (f" ({intervalo})" if intervalo else "") + f" — {status_semana(dados)}"
+            elementos.append(Paragraph(titulo_sem, estilo_sub))
+            elementos.append(Spacer(1, 4))
+            if not dados:
+                elementos.append(Paragraph("Sem lançamento registrado nesta semana (pendente).", ParagraphStyle('PEND', fontName='Helvetica-Oblique', fontSize=8.5, textColor=colors.HexColor('#AA3333'))))
+                elementos.append(Spacer(1, 10))
+                continue
+            tabela = [[Paragraph(c, estilo_th) for c in ["DATA", "SITUAÇÃO", "KM RODADO", "REEMBOLSO"]]]
+            for d in dados.get("detalhes", []):
+                km_d = float(d.get("km", 0.0) or 0.0)
+                tabela.append([
+                    Paragraph(str(d.get("data", "")), estilo_td),
+                    Paragraph(str(d.get("sit", "Normal")), estilo_td),
+                    Paragraph(float_para_str_br(km_d), estilo_td),
+                    Paragraph(f"R$ {float_para_str_br(km_d * VALOR_KM_TAXA)}", estilo_td),
+                ])
+            tabela.append([
+                Paragraph("<b>SUBTOTAL SEMANA</b>", estilo_tot), Paragraph("-", estilo_tot),
+                Paragraph(f"<b>{float_para_str_br(tot['km'])} km</b>", estilo_tot),
+                Paragraph(f"<b>R$ {float_para_str_br(tot['valor_km'])}</b>", estilo_tot),
+            ])
+            tt = Table(tabela, colWidths=[100, 150, 110, 143], repeatRows=1)
+            tt.setStyle(TableStyle([
+                ('BACKGROUND', (0,0), (-1,0), colors.HexColor('#134074')),
+                ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
+                ('GRID', (0,0), (-1,-1), 0.5, colors.HexColor('#CCCCCC')),
+                ('BACKGROUND', (0,1), (-1,-2), colors.HexColor('#FAFAFA')),
+                ('BACKGROUND', (0,-1), (-1,-1), colors.HexColor('#EAEAEA')),
+                ('TOPPADDING', (0,0), (-1,-1), 4), ('BOTTOMPADDING', (0,0), (-1,-1), 4),
+            ]))
+            elementos.append(tt)
+            gastos = dados.get("gastos_extras", [])
+            elementos.append(Spacer(1, 6))
+            if gastos:
+                tg_linhas = [[Paragraph(c, estilo_th) for c in ["DATA", "DESPESA EXTRA", "VALOR"]]]
+                for g in gastos:
+                    tg_linhas.append([
+                        Paragraph(str(g.get("data", "")), estilo_td),
+                        Paragraph(str(g.get("desc", "")), estilo_td_l),
+                        Paragraph(f"R$ {float_para_str_br(float(g.get('valor', 0.0) or 0.0))}", estilo_td),
+                    ])
+                tg_linhas.append([Paragraph("<b>TOTAL EXTRAS</b>", estilo_tot), Paragraph("-", estilo_tot),
+                                  Paragraph(f"<b>R$ {float_para_str_br(tot['extras'])}</b>", estilo_tot)])
+                tg = Table(tg_linhas, colWidths=[100, 250, 153], repeatRows=1)
+                tg.setStyle(TableStyle([
+                    ('BACKGROUND', (0,0), (-1,0), colors.HexColor('#134074')),
+                    ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
+                    ('GRID', (0,0), (-1,-1), 0.5, colors.HexColor('#CCCCCC')),
+                    ('BACKGROUND', (0,-1), (-1,-1), colors.HexColor('#EAEAEA')),
+                    ('TOPPADDING', (0,0), (-1,-1), 4), ('BOTTOMPADDING', (0,0), (-1,-1), 4),
+                ]))
+                elementos.append(tg)
+            else:
+                elementos.append(Paragraph("Nenhuma despesa extra nesta semana.", ParagraphStyle('NDEA', fontName='Helvetica-Oblique', fontSize=8.5, textColor=colors.HexColor('#666666'))))
+            elementos.append(Spacer(1, 6))
+            elementos.append(Paragraph(f"Subtotal semana {num} (KM + extras): <b>R$ {float_para_str_br(tot['total'])}</b>", estilo_txt))
+            elementos.append(Spacer(1, 12))
+        elementos.append(HRFlowable(width="100%", thickness=1, color=colors.HexColor('#134074'), spaceAfter=8))
+        elementos.append(Paragraph(f"TOTAL DO PROMOTOR (SEMANAS 51 + 52): R$ {float_para_str_br(item['valor_total'])}",
+                                   ParagraphStyle('VTPA', fontName='Helvetica-Bold', fontSize=11, textColor=colors.HexColor('#134074'), alignment=2)))
+    doc.build(elementos, onFirstPage=adicionar_rodape, onLaterPages=adicionar_rodape)
+
+def enviar_email_relatorio_adriana_51_52(pdf_bytes, consolidado):
+    """Envia o consolidado 51+52 só para Adriana, com cópia para Benedito."""
+    smtp_password = st.secrets.get("SMTP_PASSWORD", "")
+    if not smtp_password:
+        return False, "Senha SMTP não configurada nos Secrets."
+    destinatarios = [EMAIL_ADRIANA, EMAIL_PRINCIPAL]
+    total_geral = sum(i["valor_total"] for i in consolidado)
+    pendencias = []
+    for i in consolidado:
+        for num in ("51", "52"):
+            dados = i["semanas"][num]
+            if not dados:
+                pendencias.append(f"{i['promotor']} — semana {num} sem lançamento")
+            elif str(dados.get("status", "")).upper() != "FINALIZADO":
+                pendencias.append(f"{i['promotor']} — semana {num} em rascunho")
+    bloco_pend = ""
+    if pendencias:
+        itens = "".join(f"<li>{x}</li>" for x in pendencias)
+        bloco_pend = f'<div style="background-color:#FFF9E6;border-left:4px solid #FDD818;padding:10px;margin:15px 0;"><p style="margin:0;font-size:13px;"><b>⚠️ Pendências no momento da geração:</b></p><ul style="font-size:13px;">{itens}</ul></div>'
+    corpo_html = f"""
+    <html><body style="font-family: Arial, sans-serif; color: #333;">
+      <h2 style="color: #134074;">Minassal — Relatório de KM Semanas 51 e 52</h2>
+      <p>Adriana, segue em anexo o relatório consolidado de quilometragem das <b>semanas 51 e 52</b>, promotor a promotor.</p>
+      <p>{TEXTO_FERIAS_51_52}</p>
+      {bloco_pend}
+      <p><b>Valor total geral a pagar (semanas 51 + 52): R$ {float_para_str_br(total_geral)}</b></p>
+      <p style="font-size: 11px; color: #777; margin-top: 20px;">E-mail enviado pelo sistema de Controle de KM da Minassal.</p>
+      <p style="font-size: 10px; color: #888; border-top: 1px solid #eee; margin-top: 15px; padding-top: 5px;">Desenvolvido por Benedito Bandola</p>
+    </body></html>
+    """
+    msg = MIMEMultipart()
+    msg["Subject"] = "[Minassal KM] Relatório consolidado semanas 51 e 52 — férias coletivas"
+    msg["From"] = EMAIL_REMETENTE
+    msg["To"] = ", ".join(destinatarios)
+    msg.attach(MIMEText(corpo_html, "html"))
+    part = MIMEBase("application", "octet-stream")
+    part.set_payload(pdf_bytes)
+    encoders.encode_base64(part)
+    part.add_header("Content-Disposition", "attachment; filename=Relatorio_KM_Semanas_51_e_52_Adriana.pdf")
+    msg.attach(part)
+    try:
+        server = smtplib.SMTP("smtp.gmail.com", 587)
+        server.starttls()
+        server.login(EMAIL_REMETENTE, smtp_password)
+        server.sendmail(EMAIL_REMETENTE, destinatarios, msg.as_string())
+        server.quit()
+        return True, "Relatório enviado para a Adriana (com cópia para você)!"
+    except Exception as e:
+        return False, str(e)
+
 # ==============================================================================
 # INTEGRAÇÃO COM GITHUB (JSON CENTRALIZADO COM PROTEÇÃO DE SHA)
 # ==============================================================================
@@ -812,6 +1066,59 @@ if is_admin_benedito:
                 st.rerun()
             else:
                 st.error("Erro ao salvar o modo especial no GitHub.")
+
+
+    with st.expander("📊 RELATÓRIO PARA ADRIANA — SEMANAS 51 E 52 (FÉRIAS COLETIVAS)", expanded=False):
+        st.caption("Junta as semanas 51 e 52 de todos os promotores ativos num PDF único para a Adriana, explicando as férias coletivas a partir de 23/12/2026 e o pagamento antecipado das duas semanas (semana 52 só segunda 21/12 e terça 22/12, terça pode ser estimada). Confira o resumo e as pendências antes de baixar ou enviar.")
+        consolidado_51_52 = consolidar_semanas_51_52(HISTORICO_GERAL, PROMOTORES_ATIVOS)
+        linhas_resumo_51_52 = []
+        pendencias_51_52 = []
+        for item_51_52 in consolidado_51_52:
+            def _status_51_52(dados_sem):
+                return "Não lançado" if not dados_sem else str(dados_sem.get("status", "RASCUNHO")).title()
+            linhas_resumo_51_52.append({
+                "Promotor": item_51_52["promotor"],
+                "KM 51": float_para_str_br(item_51_52["totais"]["51"]["km"]) if item_51_52["semanas"]["51"] else "—",
+                "KM 52": float_para_str_br(item_51_52["totais"]["52"]["km"]) if item_51_52["semanas"]["52"] else "—",
+                "Total KM": float_para_str_br(item_51_52["km_total"]),
+                "Extras (R$)": float_para_str_br(item_51_52["extras_total"]),
+                "Total a pagar (R$)": float_para_str_br(item_51_52["valor_total"]),
+                "Situação": f"51: {_status_51_52(item_51_52['semanas']['51'])} | 52: {_status_51_52(item_51_52['semanas']['52'])}",
+            })
+            for num_sem_51_52 in ("51", "52"):
+                dados_sem_51_52 = item_51_52["semanas"][num_sem_51_52]
+                if not dados_sem_51_52:
+                    pendencias_51_52.append(f"{item_51_52['promotor']} — semana {num_sem_51_52} sem lançamento")
+                elif str(dados_sem_51_52.get("status", "")).upper() != "FINALIZADO":
+                    pendencias_51_52.append(f"{item_51_52['promotor']} — semana {num_sem_51_52} em rascunho")
+        st.dataframe(pd.DataFrame(linhas_resumo_51_52), use_container_width=True, hide_index=True)
+        total_geral_51_52 = sum(i["valor_total"] for i in consolidado_51_52)
+        st.metric("TOTAL GERAL A PAGAR (51 + 52)", f"R$ {float_para_str_br(total_geral_51_52)}")
+        if pendencias_51_52:
+            st.warning("⚠️ Confira antes de enviar — pendências: " + "; ".join(pendencias_51_52) + ". O envio não fica bloqueado, mas o relatório sai com essas pendências indicadas.")
+        else:
+            st.success("✅ Todos os promotores ativos com as semanas 51 e 52 finalizadas.")
+        if st.button("📄 GERAR PDF DO RELATÓRIO 51 + 52", key="gerar_pdf_adriana_51_52"):
+            buffer_pdf_51_52 = BytesIO()
+            gerar_pdf_relatorio_adriana_51_52(consolidado_51_52, buffer_pdf_51_52)
+            st.session_state["pdf_adriana_51_52"] = buffer_pdf_51_52.getvalue()
+            st.success("✅ PDF gerado! Baixe abaixo ou envie por e-mail para a Adriana.")
+        if st.session_state.get("pdf_adriana_51_52"):
+            st.download_button(
+                label="📥 BAIXAR PDF — RELATÓRIO SEMANAS 51 E 52",
+                data=st.session_state["pdf_adriana_51_52"],
+                file_name="Relatorio_KM_Semanas_51_e_52_Adriana.pdf",
+                mime="application/pdf",
+                key="baixar_pdf_adriana_51_52",
+            )
+            if st.button("📧 ENVIAR PARA ADRIANA (CÓPIA PARA MIM)", key="enviar_pdf_adriana_51_52"):
+                with st.spinner("Enviando relatório para a Adriana..."):
+                    ok_env_51_52, msg_env_51_52 = enviar_email_relatorio_adriana_51_52(
+                        st.session_state["pdf_adriana_51_52"], consolidado_51_52)
+                if ok_env_51_52:
+                    st.success(f"✅ {msg_env_51_52}")
+                else:
+                    st.error(f"❌ Erro ao enviar: {msg_env_51_52}")
 
     with st.expander("🗑️ EXCLUIR LANÇAMENTO DE UM PROMOTOR (COM JUSTIFICATIVA)", expanded=False):
         if HISTORICO_GERAL:
