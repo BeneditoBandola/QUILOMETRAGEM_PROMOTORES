@@ -3989,9 +3989,15 @@
         "is_teste": false,
         "km_total": 38.0,
         "valor_km": 44.459999999999994,
-        "valor_extras": 0,
-        "valor_total": 44.459999999999994,
-        "gastos_extras": [],
+        "valor_extras": 5.0,
+        "valor_total": 49.459999999999994,
+        "gastos_extras": [
+            {
+                "data": "21/12",
+                "desc": "Impressão",
+                "valor": 5.0
+            }
+        ],
         "detalhes": [
             {
                 "dia": "Segunda",
