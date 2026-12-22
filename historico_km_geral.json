@@ -3937,5 +3937,70 @@
         "observacao_ultima_semana": "",
         "correcao_semana_passada": false,
         "observacao_correcao_semana_passada": ""
+    },
+    "Pamela Camila de Almeida Alexandrino_S52": {
+        "id": 1797936995,
+        "semana_ref": "52",
+        "intervalo_datas": "21/12/2026 a 27/12/2026",
+        "promotor": "Pamela Camila de Almeida Alexandrino",
+        "status": "RASCUNHO",
+        "is_teste": false,
+        "km_total": 111.3,
+        "valor_km": 130.22099999999998,
+        "valor_extras": 21.2,
+        "valor_total": 151.42099999999996,
+        "gastos_extras": [
+            {
+                "data": "21/12",
+                "desc": "Pedágio ida e volta andradas  10,60 cada",
+                "valor": 21.2
+            }
+        ],
+        "detalhes": [
+            {
+                "dia": "Segunda",
+                "data": "21/12",
+                "km": 81.3,
+                "sit": "Normal",
+                "km_ini": 0.0,
+                "km_fim": 81.3
+            },
+            {
+                "dia": "Terça",
+                "data": "22/12",
+                "km": 30.0,
+                "sit": "Normal",
+                "km_ini": 0.0,
+                "km_fim": 30.0
+            },
+            {
+                "dia": "Quarta",
+                "data": "23/12",
+                "km": 0.0,
+                "sit": "Férias",
+                "km_ini": 0.0,
+                "km_fim": 0.0
+            },
+            {
+                "dia": "Quinta",
+                "data": "24/12",
+                "km": 0.0,
+                "sit": "Férias",
+                "km_ini": 0.0,
+                "km_fim": 0.0
+            },
+            {
+                "dia": "Sexta",
+                "data": "25/12",
+                "km": 0.0,
+                "sit": "Férias",
+                "km_ini": 0.0,
+                "km_fim": 0.0
+            }
+        ],
+        "observacao_adriana": "",
+        "observacao_ultima_semana": "",
+        "correcao_semana_passada": false,
+        "observacao_correcao_semana_passada": ""
     }
 }
