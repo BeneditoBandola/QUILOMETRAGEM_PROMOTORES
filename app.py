@@ -673,6 +673,30 @@ def montar_registro_editado_admin(promotor_nome, semana_num, detalhes_dias, gast
         "observacao_correcao_semana_passada": existente.get("observacao_correcao_semana_passada", ""),
     }
 
+def aplicar_edicao_despesas_registro(registro_existente, gastos_extras):
+    """Devolve copia do registro com as despesas extras substituidas.
+
+    Recalcula somente valor_extras e valor_total (valor_km existente +
+    novas despesas). KM, detalhes diarios, status (inclusive FINALIZADO)
+    e demais campos ficam exatamente como estavam.
+    """
+    registro = dict(registro_existente or {})
+    gastos_limpos = [
+        {"data": str(g.get("data", "")).strip(),
+         "desc": str(g.get("desc", "")).strip(),
+         "valor": float(g.get("valor", 0.0) or 0.0)}
+        for g in gastos_extras
+    ]
+    valor_extras = sum(g["valor"] for g in gastos_limpos)
+    valor_km = registro.get("valor_km")
+    if valor_km is None:
+        valor_km = _totais_registro_km(registro)["valor_km"]
+        registro["valor_km"] = float(valor_km)
+    registro["gastos_extras"] = gastos_limpos
+    registro["valor_extras"] = valor_extras
+    registro["valor_total"] = float(valor_km) + valor_extras
+    return registro
+
 def gerar_pdf_relatorio_adriana_51_52(consolidado, destino, promotor_individual=None):
     """PDF semanas 51+52 para a Adriana, em A4 paisagem para caber tudo sem
     abreviar nem apertar. destino: caminho ou BytesIO."""
@@ -1430,6 +1454,176 @@ if is_admin_benedito:
             if st.button("📧 SALVAR E ENVIAR COMO O PROMOTOR", key="adm_ed_salvar_enviar_51_52"):
                 salvar_edicao_admin_51_52(True)
 
+
+    with st.expander("🧾 EDITAR DESPESAS EXTRAS (MESMO COM SEMANA FECHADA)", expanded=False):
+        st.caption("Edita somente as despesas extras de um lançamento já existente, mesmo se a semana estiver FINALIZADA/fechada. O KM, os dias lançados e o status não mudam: só as despesas e o total são recalculados. Use, por exemplo, para acrescentar a despesa de impressão da Fernanda de 22/12/2026 na semana 52.")
+        flash_desp = st.session_state.pop("adm_desp_flash", None)
+        if flash_desp:
+            st.success(flash_desp)
+        if not HISTORICO_GERAL:
+            st.info("Nenhum lançamento registrado no sistema até o momento.")
+        else:
+            # Padrao: Fernanda (despesa de impressao de 22/12), se cadastrada
+            idx_prom_desp_padrao = next(
+                (i for i, nome_desp in enumerate(PROMOTORES) if nome_desp.startswith("Fernanda")), 0)
+            promotor_desp = st.selectbox(
+                "Promotor para editar as despesas:",
+                options=PROMOTORES,
+                index=idx_prom_desp_padrao,
+                key="adm_desp_promotor",
+            )
+            semanas_desp = sorted(
+                {int(d.get("semana_ref")) for d in HISTORICO_GERAL.values()
+                 if d.get("promotor") == promotor_desp and str(d.get("semana_ref", "")).isdigit()},
+                reverse=True,
+            )
+            if not semanas_desp:
+                st.warning(f"{promotor_desp} ainda não tem nenhum lançamento registrado para editar as despesas.")
+            else:
+                semana_desp = st.selectbox(
+                    "Semana do lançamento:",
+                    options=semanas_desp,
+                    index=semanas_desp.index(52) if 52 in semanas_desp else 0,
+                    format_func=lambda num_sem_desp: f"Semana {num_sem_desp}",
+                    key=f"adm_desp_semana_{promotor_desp}",
+                )
+                chave_desp = None
+                registro_desp = None
+                for chave_reg_desp, dados_reg_desp in HISTORICO_GERAL.items():
+                    if dados_reg_desp.get("promotor") == promotor_desp and str(dados_reg_desp.get("semana_ref")) == str(semana_desp):
+                        chave_desp = chave_reg_desp
+                        registro_desp = dados_reg_desp
+                        break
+                totais_desp_atual = _totais_registro_km(registro_desp)
+                intervalo_desp = (registro_desp or {}).get("intervalo_datas", "")
+                if not intervalo_desp:
+                    segunda_desp = resolver_segunda_semana(semana_desp)
+                    intervalo_desp = f"{segunda_desp.strftime('%d/%m/%Y')} a {(segunda_desp + timedelta(days=6)).strftime('%d/%m/%Y')}"
+                st.info(
+                    f"Lançamento atual de {promotor_desp} — Semana {semana_desp} ({intervalo_desp}): "
+                    f"**{str((registro_desp or {}).get('status', 'RASCUNHO')).upper()}**, "
+                    f"KM {float_para_str_br(totais_desp_atual['km'])} km, "
+                    f"extras atuais R$ {float_para_str_br(totais_desp_atual['extras'])}, "
+                    f"total atual R$ {float_para_str_br(totais_desp_atual['total'])}."
+                )
+                chave_gastos_desp = f"adm_desp_gastos_{promotor_desp}_{semana_desp}"
+                if chave_gastos_desp not in st.session_state:
+                    st.session_state[chave_gastos_desp] = [
+                        dict(g, _uid=f"ini{idx_g_desp}")
+                        for idx_g_desp, g in enumerate((registro_desp or {}).get("gastos_extras", []))
+                    ]
+                col_add_desp, col_imp_desp, col_rec_desp = st.columns(3)
+                with col_add_desp:
+                    if st.button("➕ ADICIONAR DESPESA EXTRA", key=f"adm_desp_add_{promotor_desp}_{semana_desp}"):
+                        st.session_state[chave_gastos_desp].append({
+                            "data": "", "desc": "", "valor": 0.0,
+                            "_uid": f"novo{int(datetime.now().timestamp() * 1000)}{random.randint(0, 99999)}",
+                        })
+                        st.rerun()
+                with col_imp_desp:
+                    if st.button("🖨️ ADICIONAR DESPESA DE IMPRESSÃO (22/12)", key=f"adm_desp_impressao_{promotor_desp}_{semana_desp}"):
+                        st.session_state[chave_gastos_desp].append({
+                            "data": "22/12", "desc": "Impressão", "valor": 0.0,
+                            "_uid": f"imp{int(datetime.now().timestamp() * 1000)}{random.randint(0, 99999)}",
+                        })
+                        st.rerun()
+                with col_rec_desp:
+                    if st.button("↩️ RECARREGAR DESPESAS SALVAS", key=f"adm_desp_recarregar_{promotor_desp}_{semana_desp}"):
+                        st.session_state[chave_gastos_desp] = [
+                            dict(g, _uid=f"ini{idx_g_desp}")
+                            for idx_g_desp, g in enumerate((registro_desp or {}).get("gastos_extras", []))
+                        ]
+                        st.rerun()
+                st.caption("Preencha data, descrição e valor de cada despesa. Linha totalmente vazia é ignorada; linha pela metade bloqueia o salvar até completar ou apagar.")
+                gastos_desp = []
+                erros_desp = []
+                for idx_gasto_desp, gasto_desp in enumerate(list(st.session_state[chave_gastos_desp])):
+                    uid_gasto_desp = gasto_desp.get("_uid", f"idx{idx_gasto_desp}")
+                    col_gdt_desp, col_gdesc_desp, col_gval_desp, col_gdel_desp = st.columns([1.2, 2.6, 1.8, 1.2])
+                    with col_gdt_desp:
+                        g_data_desp = st.text_input(
+                            "Data", value=gasto_desp.get("data", ""), placeholder="DD/MM",
+                            label_visibility="collapsed",
+                            key=f"adm_desp_gasto_{promotor_desp}_{semana_desp}_{uid_gasto_desp}_data")
+                    with col_gdesc_desp:
+                        g_desc_desp = st.text_input(
+                            "Descrição", value=gasto_desp.get("desc", ""), placeholder="Ex: Impressão",
+                            label_visibility="collapsed",
+                            key=f"adm_desp_gasto_{promotor_desp}_{semana_desp}_{uid_gasto_desp}_desc")
+                    with col_gval_desp:
+                        v_gasto_desp = gasto_desp.get("valor", 0.0)
+                        g_val_desp = str_br_para_float(st.text_input(
+                            "Valor R$", value=float_para_str_br(v_gasto_desp) if v_gasto_desp else "",
+                            placeholder="0,00", label_visibility="collapsed",
+                            key=f"adm_desp_gasto_{promotor_desp}_{semana_desp}_{uid_gasto_desp}_valor"))
+                    with col_gdel_desp:
+                        if st.button("🗑️ APAGAR", key=f"adm_desp_del_{promotor_desp}_{semana_desp}_{uid_gasto_desp}"):
+                            st.session_state[chave_gastos_desp] = [
+                                g for g in st.session_state[chave_gastos_desp] if g.get("_uid") != uid_gasto_desp
+                            ]
+                            st.rerun()
+                    if not g_data_desp.strip() and not g_desc_desp.strip() and g_val_desp == 0:
+                        continue
+                    if not g_data_desp.strip() or not g_desc_desp.strip() or g_val_desp <= 0:
+                        erros_desp.append(
+                            f"linha {idx_gasto_desp + 1} ({g_desc_desp.strip() or 'sem descrição'}): "
+                            "preencha data, descrição e valor maior que zero, ou apague a linha")
+                    else:
+                        gastos_desp.append({"data": g_data_desp.strip(), "desc": g_desc_desp.strip(), "valor": g_val_desp})
+                if erros_desp:
+                    st.warning("⚠️ Complete antes de salvar — " + "; ".join(erros_desp) + ".")
+                valor_extras_desp_novo = sum(g["valor"] for g in gastos_desp)
+                total_desp_novo = totais_desp_atual["valor_km"] + valor_extras_desp_novo
+                col_m1_desp, col_m2_desp, col_m3_desp = st.columns(3)
+                col_m1_desp.metric("EXTRAS (NOVO)", f"R$ {float_para_str_br(valor_extras_desp_novo)}")
+                col_m2_desp.metric("TOTAL DA SEMANA (NOVO)", f"R$ {float_para_str_br(total_desp_novo)}")
+                col_m3_desp.metric("DIFERENÇA NO TOTAL", f"R$ {float_para_str_br(total_desp_novo - totais_desp_atual['total'])}")
+
+                def salvar_despesas_admin(enviar_email_desp):
+                    if erros_desp:
+                        st.error("❌ Corrija antes de salvar: " + "; ".join(erros_desp) + ".")
+                        return
+                    registro_original_desp = HISTORICO_GERAL.get(chave_desp)
+                    registro_novo_desp = aplicar_edicao_despesas_registro(registro_desp, gastos_desp)
+                    HISTORICO_GERAL[chave_desp] = registro_novo_desp
+                    ok_salvar_desp = salvar_base_historico_github(
+                        HISTORICO_GERAL,
+                        mensagem_commit=f"Edicao despesas S{semana_desp} - {promotor_desp} pelo gestor (KM e status preservados)")
+                    if not ok_salvar_desp:
+                        HISTORICO_GERAL[chave_desp] = registro_original_desp
+                        st.error("❌ Erro ao salvar no GitHub. Nada foi gravado; tente de novo.")
+                        return
+                    st.session_state[chave_gastos_desp] = [
+                        dict(g, _uid=f"ini{idx_g_desp}")
+                        for idx_g_desp, g in enumerate(registro_novo_desp.get("gastos_extras", []))
+                    ]
+                    # PDFs ja gerados ficam desatualizados depois da edicao
+                    st.session_state.pop("pdf_adriana_51_52", None)
+                    st.session_state.pop(f"pdf_adriana_51_52_ind_{promotor_desp}", None)
+                    msg_flash_desp = (
+                        f"✅ Despesas da Semana {semana_desp} de {promotor_desp} salvas "
+                        f"(extras R$ {float_para_str_br(registro_novo_desp['valor_extras'])}, "
+                        f"total R$ {float_para_str_br(registro_novo_desp['valor_total'])}). "
+                        f"KM e status ({str(registro_novo_desp.get('status', 'RASCUNHO')).upper()}) não mudaram. "
+                        "Gere os PDFs de novo para saírem atualizados.")
+                    if enviar_email_desp:
+                        with st.spinner("Salvando e reenviando PDF/e-mail da semana..."):
+                            ok_mail_desp, msg_mail_desp = enviar_email_com_pdf(
+                                promotor_desp, semana_desp, intervalo_desp, registro_novo_desp)
+                        if ok_mail_desp:
+                            msg_flash_desp += " 📧 PDF/e-mail da semana reenviado (para você, Adriana e o promotor)."
+                        else:
+                            msg_flash_desp += f" ⚠️ Salvo, mas o e-mail falhou: {msg_mail_desp}"
+                    st.session_state["adm_desp_flash"] = msg_flash_desp
+                    st.rerun()
+
+                col_btn_salvar_desp, col_btn_enviar_desp = st.columns(2)
+                with col_btn_salvar_desp:
+                    if st.button("💾 SALVAR DESPESAS (SEM ENVIAR E-MAIL)", key="adm_desp_salvar"):
+                        salvar_despesas_admin(False)
+                with col_btn_enviar_desp:
+                    if st.button("📧 SALVAR E REENVIAR PDF/E-MAIL DA SEMANA", key="adm_desp_salvar_enviar"):
+                        salvar_despesas_admin(True)
 
     with st.expander("🗑️ EXCLUIR LANÇAMENTO DE UM PROMOTOR (COM JUSTIFICATIVA)", expanded=False):
         if HISTORICO_GERAL:
