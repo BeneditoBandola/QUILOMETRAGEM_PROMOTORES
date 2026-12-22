@@ -634,7 +634,47 @@ def consolidar_semanas_51_52(historico, promotores):
         })
     return consolidado
 
-def gerar_pdf_relatorio_adriana_51_52(consolidado, destino):
+
+# Segundas-feiras das semanas 51 e 52 de 2026 (férias coletivas)
+SEGUNDAS_SEMANAS_51_52 = {51: date(2026, 12, 14), 52: date(2026, 12, 21)}
+
+def montar_registro_editado_admin(promotor_nome, semana_num, detalhes_dias, gastos_extras,
+                                  registro_existente=None, modo_especial_ligado=False):
+    """Monta o registro semanal editado pelo gestor, como se o promotor tivesse
+    finalizado: status FINALIZADO e totais recalculados igual ao fluxo dele."""
+    semana_num = int(semana_num)
+    existente = registro_existente or {}
+    segunda = SEGUNDAS_SEMANAS_51_52.get(semana_num) or resolver_segunda_semana(semana_num)
+    domingo = segunda + timedelta(days=6)
+    km_total = sum(float(d.get("km", 0.0) or 0.0) for d in detalhes_dias)
+    valor_km = km_total * VALOR_KM_TAXA
+    valor_extras = sum(float(g.get("valor", 0.0) or 0.0) for g in gastos_extras)
+    obs_ultima = existente.get("observacao_ultima_semana", "")
+    if semana_especial_ativa(modo_especial_ligado, segunda):
+        obs_ultima = OBS_ULTIMA_SEMANA
+    return {
+        "id": existente.get("id", int(datetime.now().timestamp())),
+        "semana_ref": str(semana_num),
+        "intervalo_datas": f"{segunda.strftime('%d/%m/%Y')} a {domingo.strftime('%d/%m/%Y')}",
+        "promotor": promotor_nome,
+        "status": "FINALIZADO",
+        "is_teste": False,
+        "km_total": km_total,
+        "valor_km": valor_km,
+        "valor_extras": valor_extras,
+        "valor_total": valor_km + valor_extras,
+        "gastos_extras": [
+            {"data": g.get("data", ""), "desc": g.get("desc", ""), "valor": float(g.get("valor", 0.0) or 0.0)}
+            for g in gastos_extras
+        ],
+        "detalhes": detalhes_dias,
+        "observacao_adriana": existente.get("observacao_adriana", ""),
+        "observacao_ultima_semana": obs_ultima,
+        "correcao_semana_passada": bool(existente.get("correcao_semana_passada")),
+        "observacao_correcao_semana_passada": existente.get("observacao_correcao_semana_passada", ""),
+    }
+
+def gerar_pdf_relatorio_adriana_51_52(consolidado, destino, promotor_individual=None):
     """PDF único semanas 51+52 para a Adriana. destino: caminho ou BytesIO."""
     doc = SimpleDocTemplate(destino, pagesize=A4, rightMargin=30, leftMargin=30, topMargin=30, bottomMargin=30)
     estilo_titulo = ParagraphStyle('TA', fontName='Helvetica-Bold', fontSize=14, textColor=colors.HexColor('#0B2545'))
@@ -648,12 +688,17 @@ def gerar_pdf_relatorio_adriana_51_52(consolidado, destino):
     estilo_secao = ParagraphStyle('SECA', fontName='Helvetica-Bold', fontSize=11, textColor=colors.HexColor('#134074'))
     elementos = []
 
+    titulo_relatorio = ("RELATÓRIO INDIVIDUAL — SEMANAS 51 E 52 DE 2026" if promotor_individual
+                        else "RELATÓRIO CONSOLIDADO — SEMANAS 51 E 52 DE 2026")
+    subtitulo_relatorio = (f"Para: Adriana — {promotor_individual} — pagamento antecipado por motivo das férias coletivas"
+                           if promotor_individual
+                           else "Para: Adriana — pagamento antecipado por motivo das férias coletivas")
     col_dir = [
         Paragraph("<b>MINASSAL CONTROLE DE REEMBOLSO</b>", estilo_titulo),
         Spacer(1, 3),
-        Paragraph("RELATÓRIO CONSOLIDADO — SEMANAS 51 E 52 DE 2026", estilo_sub),
+        Paragraph(titulo_relatorio, estilo_sub),
         Spacer(1, 3),
-        Paragraph("Para: Adriana — pagamento antecipado por motivo das férias coletivas", ParagraphStyle('PA', fontName='Helvetica', fontSize=8.5, textColor=colors.HexColor('#444444'))),
+        Paragraph(subtitulo_relatorio, ParagraphStyle('PA', fontName='Helvetica', fontSize=8.5, textColor=colors.HexColor('#444444'))),
     ]
     if os.path.exists(NOME_LOGOTIPO):
         try:
@@ -670,7 +715,7 @@ def gerar_pdf_relatorio_adriana_51_52(consolidado, destino):
     elementos.append(HRFlowable(width="100%", thickness=1.5, color=colors.HexColor('#134074'), spaceAfter=10))
     elementos.append(Paragraph(TEXTO_FERIAS_51_52, estilo_txt))
     elementos.append(Spacer(1, 12))
-    elementos.append(Paragraph("RESUMO GERAL POR PROMOTOR", estilo_secao))
+    elementos.append(Paragraph("RESUMO DO PROMOTOR" if promotor_individual else "RESUMO GERAL POR PROMOTOR", estilo_secao))
     elementos.append(Spacer(1, 5))
 
     def status_semana(dados):
@@ -692,7 +737,7 @@ def gerar_pdf_relatorio_adriana_51_52(consolidado, destino):
             Paragraph(f"51: {status_semana(item['semanas']['51'])}<br/>52: {status_semana(item['semanas']['52'])}", estilo_td),
         ])
     linhas.append([
-        Paragraph("<b>TOTAL GERAL</b>", estilo_tot_l), Paragraph("-", estilo_tot), Paragraph("-", estilo_tot),
+        Paragraph("<b>TOTAL</b>" if promotor_individual else "<b>TOTAL GERAL</b>", estilo_tot_l), Paragraph("-", estilo_tot), Paragraph("-", estilo_tot),
         Paragraph(f"<b>{float_para_str_br(soma_km)} km</b>", estilo_tot),
         Paragraph(f"<b>R$ {float_para_str_br(soma_extras)}</b>", estilo_tot),
         Paragraph(f"<b>R$ {float_para_str_br(soma_total)}</b>", estilo_tot), Paragraph("-", estilo_tot),
@@ -708,7 +753,9 @@ def gerar_pdf_relatorio_adriana_51_52(consolidado, destino):
     ]))
     elementos.append(t_resumo)
     elementos.append(Spacer(1, 10))
-    elementos.append(Paragraph(f"VALOR TOTAL GERAL A PAGAR (SEMANAS 51 + 52): R$ {float_para_str_br(soma_total)}",
+    rotulo_total_pdf = (f"VALOR TOTAL A PAGAR — {promotor_individual.upper()} (SEMANAS 51 + 52)"
+                        if promotor_individual else "VALOR TOTAL GERAL A PAGAR (SEMANAS 51 + 52)")
+    elementos.append(Paragraph(f"{rotulo_total_pdf}: R$ {float_para_str_br(soma_total)}",
                                ParagraphStyle('VTGA', fontName='Helvetica-Bold', fontSize=11, textColor=colors.HexColor('#134074'), alignment=2)))
 
     for item in consolidado:
@@ -781,7 +828,7 @@ def gerar_pdf_relatorio_adriana_51_52(consolidado, destino):
                                    ParagraphStyle('VTPA', fontName='Helvetica-Bold', fontSize=11, textColor=colors.HexColor('#134074'), alignment=2)))
     doc.build(elementos, onFirstPage=adicionar_rodape, onLaterPages=adicionar_rodape)
 
-def enviar_email_relatorio_adriana_51_52(pdf_bytes, consolidado):
+def enviar_email_relatorio_adriana_51_52(pdf_bytes, consolidado, promotor_individual=None):
     """Envia o consolidado 51+52 só para Adriana, com cópia para Benedito."""
     smtp_password = st.secrets.get("SMTP_PASSWORD", "")
     if not smtp_password:
@@ -800,26 +847,36 @@ def enviar_email_relatorio_adriana_51_52(pdf_bytes, consolidado):
     if pendencias:
         itens = "".join(f"<li>{x}</li>" for x in pendencias)
         bloco_pend = f'<div style="background-color:#FFF9E6;border-left:4px solid #FDD818;padding:10px;margin:15px 0;"><p style="margin:0;font-size:13px;"><b>⚠️ Pendências no momento da geração:</b></p><ul style="font-size:13px;">{itens}</ul></div>'
+    if promotor_individual:
+        intro_email = f"<p>Adriana, segue em anexo o relatório individual de quilometragem das <b>semanas 51 e 52</b> de <b>{promotor_individual}</b>.</p>"
+        rotulo_total_email = f"Valor total a pagar — {promotor_individual} (semanas 51 + 52)"
+    else:
+        intro_email = "<p>Adriana, segue em anexo o relatório consolidado de quilometragem das <b>semanas 51 e 52</b>, promotor a promotor.</p>"
+        rotulo_total_email = "Valor total geral a pagar (semanas 51 + 52)"
     corpo_html = f"""
     <html><body style="font-family: Arial, sans-serif; color: #333;">
       <h2 style="color: #134074;">Minassal — Relatório de KM Semanas 51 e 52</h2>
-      <p>Adriana, segue em anexo o relatório consolidado de quilometragem das <b>semanas 51 e 52</b>, promotor a promotor.</p>
+      {intro_email}
       <p>{TEXTO_FERIAS_51_52}</p>
       {bloco_pend}
-      <p><b>Valor total geral a pagar (semanas 51 + 52): R$ {float_para_str_br(total_geral)}</b></p>
+      <p><b>{rotulo_total_email}: R$ {float_para_str_br(total_geral)}</b></p>
       <p style="font-size: 11px; color: #777; margin-top: 20px;">E-mail enviado pelo sistema de Controle de KM da Minassal.</p>
       <p style="font-size: 10px; color: #888; border-top: 1px solid #eee; margin-top: 15px; padding-top: 5px;">Desenvolvido por Benedito Bandola</p>
     </body></html>
     """
     msg = MIMEMultipart()
-    msg["Subject"] = "[Minassal KM] Relatório consolidado semanas 51 e 52 — férias coletivas"
+    msg["Subject"] = (f"[Minassal KM] Relatório individual semanas 51 e 52 — {promotor_individual} — férias coletivas"
+                      if promotor_individual
+                      else "[Minassal KM] Relatório consolidado semanas 51 e 52 — férias coletivas")
     msg["From"] = EMAIL_REMETENTE
     msg["To"] = ", ".join(destinatarios)
     msg.attach(MIMEText(corpo_html, "html"))
     part = MIMEBase("application", "octet-stream")
     part.set_payload(pdf_bytes)
     encoders.encode_base64(part)
-    part.add_header("Content-Disposition", "attachment; filename=Relatorio_KM_Semanas_51_e_52_Adriana.pdf")
+    nome_anexo_rel = (f"Relatorio_KM_Semanas_51_e_52_{promotor_individual.replace(' ', '_')}.pdf"
+                      if promotor_individual else "Relatorio_KM_Semanas_51_e_52_Adriana.pdf")
+    part.add_header("Content-Disposition", f"attachment; filename={nome_anexo_rel}")
     msg.attach(part)
     try:
         server = smtplib.SMTP("smtp.gmail.com", 587)
@@ -1119,6 +1176,255 @@ if is_admin_benedito:
                     st.success(f"✅ {msg_env_51_52}")
                 else:
                     st.error(f"❌ Erro ao enviar: {msg_env_51_52}")
+        st.divider()
+        st.markdown("### 👤 RELATÓRIO SEPARADO POR PROMOTOR (SEMANAS 51 + 52)")
+        st.caption("Gera o PDF só do promotor escolhido, com a explicação das férias e o detalhamento das duas semanas. O envio vai para a Adriana, com cópia para você (o promotor não recebe este relatório).")
+        promotor_ind_51_52 = st.selectbox(
+            "Promotor do relatório individual:",
+            options=PROMOTORES_ATIVOS,
+            key="rel_ind_promotor_51_52",
+        )
+        item_ind_51_52 = next((i for i in consolidado_51_52 if i["promotor"] == promotor_ind_51_52), None)
+        if item_ind_51_52:
+            st.markdown(
+                f"**{promotor_ind_51_52}** — KM 51: {float_para_str_br(item_ind_51_52['totais']['51']['km'])} | "
+                f"KM 52: {float_para_str_br(item_ind_51_52['totais']['52']['km'])} | "
+                f"Extras: R$ {float_para_str_br(item_ind_51_52['extras_total'])} | "
+                f"**Total a pagar: R$ {float_para_str_br(item_ind_51_52['valor_total'])}**"
+            )
+            if st.button(f"📄 GERAR PDF INDIVIDUAL — {promotor_ind_51_52.upper()}", key="gerar_pdf_ind_51_52"):
+                buffer_pdf_ind = BytesIO()
+                gerar_pdf_relatorio_adriana_51_52([item_ind_51_52], buffer_pdf_ind, promotor_individual=promotor_ind_51_52)
+                st.session_state[f"pdf_adriana_51_52_ind_{promotor_ind_51_52}"] = buffer_pdf_ind.getvalue()
+                st.success("✅ PDF individual gerado! Baixe abaixo ou envie para a Adriana.")
+            pdf_ind_bytes = st.session_state.get(f"pdf_adriana_51_52_ind_{promotor_ind_51_52}")
+            if pdf_ind_bytes:
+                st.download_button(
+                    label=f"📥 BAIXAR PDF INDIVIDUAL — {promotor_ind_51_52.upper()}",
+                    data=pdf_ind_bytes,
+                    file_name=f"Relatorio_KM_Semanas_51_e_52_{promotor_ind_51_52.replace(' ', '_')}.pdf",
+                    mime="application/pdf",
+                    key="baixar_pdf_ind_51_52",
+                )
+                if st.button("📧 ENVIAR PDF INDIVIDUAL PARA ADRIANA (CÓPIA PARA MIM)", key="enviar_pdf_ind_51_52"):
+                    with st.spinner("Enviando relatório individual para a Adriana..."):
+                        ok_env_ind, msg_env_ind = enviar_email_relatorio_adriana_51_52(
+                            pdf_ind_bytes, [item_ind_51_52], promotor_individual=promotor_ind_51_52)
+                    if ok_env_ind:
+                        st.success(f"✅ {msg_env_ind}")
+                    else:
+                        st.error(f"❌ Erro ao enviar: {msg_env_ind}")
+
+        st.divider()
+        st.markdown("### ✏️ EDITAR LANÇAMENTO COMO SE FOSSE O PROMOTOR")
+        st.caption("Escolha o promotor e a semana (51 ou 52), corrija os dias e as despesas e salve. Ao salvar, fica gravado como FINALIZADO, igual a se o próprio promotor tivesse finalizado, e o resumo acima é atualizado. Você escolhe: só salvar, ou salvar e já enviar o PDF/e-mail da semana como o promotor (vai para você, para a Adriana e para o promotor).")
+        flash_ed = st.session_state.pop("adm_ed_flash_51_52", None)
+        if flash_ed:
+            st.success(flash_ed)
+        # Padrão: primeiro promotor/semana com pendência (ex.: rascunho), se houver
+        idx_prom_ed_padrao = 0
+        semana_ed_padrao = 51
+        for idx_item_ed, item_ed_padrao in enumerate(consolidado_51_52):
+            achou_pendencia_ed = False
+            for num_pend_ed in ("51", "52"):
+                dados_pend_ed = item_ed_padrao["semanas"][num_pend_ed]
+                if not dados_pend_ed or str(dados_pend_ed.get("status", "")).upper() != "FINALIZADO":
+                    idx_prom_ed_padrao = idx_item_ed
+                    semana_ed_padrao = int(num_pend_ed)
+                    achou_pendencia_ed = True
+                    break
+            if achou_pendencia_ed:
+                break
+        col_prom_ed, col_sem_ed = st.columns(2)
+        with col_prom_ed:
+            promotor_ed = st.selectbox(
+                "Promotor para editar:",
+                options=PROMOTORES_ATIVOS,
+                index=idx_prom_ed_padrao,
+                key="adm_ed_promotor_51_52",
+            )
+        with col_sem_ed:
+            semana_ed = st.selectbox(
+                "Semana para editar:",
+                options=[51, 52],
+                index=0 if semana_ed_padrao == 51 else 1,
+                key="adm_ed_semana_51_52",
+            )
+        chave_ed = f"{promotor_ed}_S{semana_ed}"
+        chave_antiga_ed = None
+        registro_ed = None
+        for chave_reg_ed, dados_reg_ed in HISTORICO_GERAL.items():
+            if dados_reg_ed.get("promotor") == promotor_ed and str(dados_reg_ed.get("semana_ref")) == str(semana_ed):
+                chave_antiga_ed = chave_reg_ed
+                registro_ed = dados_reg_ed
+                break
+        segunda_ed = SEGUNDAS_SEMANAS_51_52[semana_ed]
+        domingo_ed = segunda_ed + timedelta(days=6)
+        if registro_ed:
+            st.info(f"Registro atual de {promotor_ed} — Semana {semana_ed} ({segunda_ed.strftime('%d/%m/%Y')} a {domingo_ed.strftime('%d/%m/%Y')}): **{str(registro_ed.get('status', 'RASCUNHO')).upper()}**, total R$ {float_para_str_br(_totais_registro_km(registro_ed)['total'])}.")
+        else:
+            st.warning(f"{promotor_ed} ainda não lançou a Semana {semana_ed} ({segunda_ed.strftime('%d/%m/%Y')} a {domingo_ed.strftime('%d/%m/%Y')}). Você pode preencher do zero e salvar como finalizado.")
+        mapa_dias_ed = {}
+        if registro_ed and registro_ed.get("detalhes"):
+            mapa_dias_ed = {d.get("dia"): d for d in registro_ed["detalhes"]}
+        modo_especial_ed = semana_especial_ativa(MODO_ESPECIAL_LIGADO, segunda_ed)
+        if modo_especial_ed:
+            dias_ed = ["Segunda", "Terça"]
+            st.caption("Semana especial (férias coletivas): somente segunda (21/12) e terça (22/12, pode ser estimada).")
+        else:
+            col_sab_ed, col_dom_ed = st.columns(2)
+            with col_sab_ed:
+                habilitar_sab_ed = st.checkbox("📅 Habilitar Sábado", value="Sábado" in mapa_dias_ed,
+                                               key=f"adm_ed_{promotor_ed}_{semana_ed}_sabado")
+            with col_dom_ed:
+                habilitar_dom_ed = st.checkbox("📅 Habilitar Domingo", value="Domingo" in mapa_dias_ed,
+                                               key=f"adm_ed_{promotor_ed}_{semana_ed}_domingo")
+            dias_ed = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta"]
+            if habilitar_sab_ed:
+                dias_ed.append("Sábado")
+            if habilitar_dom_ed:
+                dias_ed.append("Domingo")
+        detalhes_ed = []
+        erros_ed = []
+        km_total_ed = 0.0
+        km_fim_anterior_ed = 0.0
+        for idx_dia_ed, dia_ed in enumerate(dias_ed):
+            data_dia_ed = segunda_ed + timedelta(days=idx_dia_ed)
+            dados_dia_ed = mapa_dias_ed.get(dia_ed, {})
+            with st.expander(f"📌 {dia_ed.upper()} ({data_dia_ed.strftime('%d/%m/%Y')})", expanded=bool(dados_dia_ed)):
+                sit_padrao_ed = dados_dia_ed.get("sit", "Normal")
+                sit_ed = st.selectbox(
+                    f"Situação ({dia_ed})",
+                    SITUACOES,
+                    index=SITUACOES.index(sit_padrao_ed) if sit_padrao_ed in SITUACOES else 0,
+                    key=f"adm_ed_{promotor_ed}_{semana_ed}_{dia_ed}_sit",
+                )
+                col_kmi_ed, col_kmf_ed = st.columns(2)
+                with col_kmi_ed:
+                    def_kmi_ed = str_br_para_float(dados_dia_ed.get("km_ini", km_fim_anterior_ed))
+                    kmi_ed = str_br_para_float(st.text_input(
+                        f"KM Inicial ({dia_ed})",
+                        value=float_para_str_br(def_kmi_ed).replace(",00", ""),
+                        key=f"adm_ed_{promotor_ed}_{semana_ed}_{dia_ed}_kmi",
+                    ))
+                with col_kmf_ed:
+                    val_kmf_salvo_ed = dados_dia_ed.get("km_fim", None)
+                    if val_kmf_salvo_ed is not None and str(val_kmf_salvo_ed) not in ["0", "0.0", ""]:
+                        def_kmf_ed = str_br_para_float(val_kmf_salvo_ed)
+                    else:
+                        def_kmf_ed = def_kmi_ed
+                    kmf_ed = str_br_para_float(st.text_input(
+                        f"KM Final ({dia_ed})",
+                        value=float_para_str_br(def_kmf_ed).replace(",00", ""),
+                        key=f"adm_ed_{promotor_ed}_{semana_ed}_{dia_ed}_kmf",
+                    ))
+                km_dia_ed = 0.0
+                if sit_ed == "Normal" and kmf_ed > 0.0:
+                    if kmf_ed < kmi_ed:
+                        st.error("⚠️ KM Final não pode ser menor que o KM Inicial!")
+                        erros_ed.append(f"{dia_ed}: KM final menor que o inicial")
+                    else:
+                        km_dia_ed = kmf_ed - kmi_ed
+                        km_fim_anterior_ed = kmf_ed
+                        st.markdown(f"<span style='color:#FDD818; font-weight:bold;'>🚘 KM Rodado: {float_para_str_br(km_dia_ed)} km</span>", unsafe_allow_html=True)
+                elif sit_ed != "Normal":
+                    km_fim_anterior_ed = kmi_ed
+                km_total_ed += km_dia_ed
+                detalhes_ed.append({
+                    "dia": dia_ed,
+                    "data": data_dia_ed.strftime("%d/%m"),
+                    "km": km_dia_ed,
+                    "sit": sit_ed,
+                    "km_ini": kmi_ed,
+                    "km_fim": kmf_ed,
+                })
+        st.markdown("**💰 Despesas extras desta semana**")
+        chave_gastos_ed = f"adm_ed_gastos_{promotor_ed}_{semana_ed}"
+        if chave_gastos_ed not in st.session_state:
+            gastos_iniciais_ed = (registro_ed or {}).get("gastos_extras", [])
+            st.session_state[chave_gastos_ed] = [
+                dict(g, _uid=f"ini{idx_g_ed}") for idx_g_ed, g in enumerate(gastos_iniciais_ed)
+            ]
+        if st.button("➕ ADICIONAR DESPESA EXTRA", key=f"adm_ed_add_gasto_{promotor_ed}_{semana_ed}"):
+            st.session_state[chave_gastos_ed].append({
+                "data": segunda_ed.strftime("%d/%m"), "desc": "", "valor": 0.0,
+                "_uid": f"novo{int(datetime.now().timestamp() * 1000)}",
+            })
+            st.rerun()
+        gastos_ed = []
+        for idx_gasto_ed, gasto_ed in enumerate(list(st.session_state[chave_gastos_ed])):
+            uid_gasto_ed = gasto_ed.get("_uid", f"idx{idx_gasto_ed}")
+            col_gdt_ed, col_gdesc_ed, col_gval_ed, col_gdel_ed = st.columns([1.2, 2.6, 1.8, 1.2])
+            with col_gdt_ed:
+                g_data_ed = st.text_input("Data", value=gasto_ed.get("data", segunda_ed.strftime("%d/%m")),
+                                          placeholder="DD/MM", label_visibility="collapsed",
+                                          key=f"adm_ed_gasto_{promotor_ed}_{semana_ed}_{uid_gasto_ed}_data")
+            with col_gdesc_ed:
+                g_desc_ed = st.text_input("Descrição", value=gasto_ed.get("desc", ""),
+                                          placeholder="Ex: Almoço...", label_visibility="collapsed",
+                                          key=f"adm_ed_gasto_{promotor_ed}_{semana_ed}_{uid_gasto_ed}_desc")
+            with col_gval_ed:
+                v_gasto_ed = gasto_ed.get("valor", 0.0)
+                g_val_ed = str_br_para_float(st.text_input(
+                    "Valor R$", value=float_para_str_br(v_gasto_ed) if v_gasto_ed else "",
+                    placeholder="0,00", label_visibility="collapsed",
+                    key=f"adm_ed_gasto_{promotor_ed}_{semana_ed}_{uid_gasto_ed}_valor"))
+            with col_gdel_ed:
+                if st.button("🗑️ APAGAR", key=f"adm_ed_del_gasto_{promotor_ed}_{semana_ed}_{uid_gasto_ed}"):
+                    st.session_state[chave_gastos_ed] = [
+                        g for g in st.session_state[chave_gastos_ed] if g.get("_uid") != uid_gasto_ed
+                    ]
+                    st.rerun()
+            if g_desc_ed.strip() and g_val_ed > 0 and g_data_ed.strip():
+                gastos_ed.append({"data": g_data_ed.strip(), "desc": g_desc_ed.strip(), "valor": g_val_ed})
+        valor_km_ed = km_total_ed * VALOR_KM_TAXA
+        valor_extras_ed = sum(g["valor"] for g in gastos_ed)
+        col_m1_ed, col_m2_ed, col_m3_ed = st.columns(3)
+        col_m1_ed.metric("KM DA SEMANA", f"{float_para_str_br(km_total_ed)} km")
+        col_m2_ed.metric("EXTRAS", f"R$ {float_para_str_br(valor_extras_ed)}")
+        col_m3_ed.metric("TOTAL DA SEMANA", f"R$ {float_para_str_br(valor_km_ed + valor_extras_ed)}")
+
+        def salvar_edicao_admin_51_52(enviar_como_promotor):
+            if erros_ed:
+                st.error("❌ Corrija antes de salvar: " + "; ".join(erros_ed) + ".")
+                return
+            payload_ed = montar_registro_editado_admin(
+                promotor_ed, semana_ed, detalhes_ed, gastos_ed,
+                registro_existente=registro_ed, modo_especial_ligado=MODO_ESPECIAL_LIGADO)
+            HISTORICO_GERAL[chave_ed] = payload_ed
+            if chave_antiga_ed and chave_antiga_ed != chave_ed and chave_antiga_ed in HISTORICO_GERAL:
+                del HISTORICO_GERAL[chave_antiga_ed]
+            ok_salvar_ed = salvar_base_historico_github(
+                HISTORICO_GERAL,
+                mensagem_commit=f"Edicao admin S{semana_ed} - {promotor_ed} (salvo como finalizado pelo gestor)")
+            if not ok_salvar_ed:
+                st.error("❌ Erro ao salvar no GitHub. Nada foi gravado; tente de novo.")
+                return
+            # PDFs ja gerados ficam desatualizados depois da edicao
+            st.session_state.pop("pdf_adriana_51_52", None)
+            st.session_state.pop(f"pdf_adriana_51_52_ind_{promotor_ed}", None)
+            msg_flash_ed = (f"✅ Semana {semana_ed} de {promotor_ed} salva como FINALIZADO "
+                            f"(total R$ {float_para_str_br(payload_ed['valor_total'])}), igual a se o promotor tivesse finalizado. "
+                            "Gere os PDFs de novo para saírem atualizados.")
+            if enviar_como_promotor:
+                with st.spinner("Salvando e enviando PDF/e-mail como o promotor..."):
+                    ok_mail_ed, msg_mail_ed = enviar_email_com_pdf(
+                        promotor_ed, semana_ed, payload_ed["intervalo_datas"], payload_ed)
+                if ok_mail_ed:
+                    msg_flash_ed += " 📧 PDF/e-mail da semana enviado como o promotor (para você, Adriana e o promotor)."
+                else:
+                    msg_flash_ed += f" ⚠️ Salvo, mas o e-mail falhou: {msg_mail_ed}"
+            st.session_state["adm_ed_flash_51_52"] = msg_flash_ed
+            st.rerun()
+
+        col_btn_salvar_ed, col_btn_enviar_ed = st.columns(2)
+        with col_btn_salvar_ed:
+            if st.button("💾 SALVAR COMO FINALIZADO (SEM ENVIAR E-MAIL)", key="adm_ed_salvar_51_52"):
+                salvar_edicao_admin_51_52(False)
+        with col_btn_enviar_ed:
+            if st.button("📧 SALVAR E ENVIAR COMO O PROMOTOR", key="adm_ed_salvar_enviar_51_52"):
+                salvar_edicao_admin_51_52(True)
+
 
     with st.expander("🗑️ EXCLUIR LANÇAMENTO DE UM PROMOTOR (COM JUSTIFICATIVA)", expanded=False):
         if HISTORICO_GERAL:
